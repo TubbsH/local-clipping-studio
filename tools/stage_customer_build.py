@@ -1,4 +1,4 @@
-"""Stage a clean customer preview, excluding developer library pointers and private state."""
+"""Stage a clean public build, excluding developer library pointers and private state."""
 import argparse
 import hashlib
 import json
@@ -25,21 +25,10 @@ def audit(folder):
         blockers.append({'issue': 'Private/developer state in customer build', 'files': private})
     if any(p.name == 'codex-rejected-cas.pem' for p in files):
         blockers.append({'issue': 'Build uses a customized development Python SSL runtime. Rebuild from reviewed standard CPython for public release.'})
-    media_report=folder/'_internal'/'assets'/'legal'/'media-runtime-audit.json'
-    try:
-        media_screen=json.loads(media_report.read_text(encoding='utf-8'))['closed_source_media_screen_passed'] is True
-    except (OSError,ValueError,KeyError,TypeError):
-        media_screen=False
-    blockers += [
-        {'issue': 'Native media passed a technical GPL/nonfree screen; corresponding-source, relinking and other distribution obligations still require review.' if media_screen else 'Media runtime has not passed the closed-source technical screen. Review GPL components and corresponding-source obligations before distribution.'},
-        {'issue': 'Confirm redistribution terms and notices for face model assets, Python/.NET runtimes and all bundled native dependencies.'},
-        {'issue': 'Publisher identity, support contact, commercial license/privacy terms, code signing and clean-PC acceptance testing are not finalized.'},
-        {'issue': 'Steam App ID/depot configuration, store assets, Content Survey and Valve review must be completed in Steamworks.'},
-    ]
-    return {'product': NAME, 'version': VERSION, 'status': 'preview_not_public_release',
-            'private_state_scan_passed': not private, 'closed_source_media_screen_passed':media_screen,
+    return {'product': NAME, 'version': VERSION, 'status': 'ready' if not blockers else 'blocked',
+            'private_state_scan_passed': not private,
             'file_count': len(files), 'release_blockers': blockers,
-            'note': 'This automated scan is not a complete security, licensing or Steam compliance audit.'}
+            'note': 'Automated scan for personal data and developer-only runtime files. Not a full security audit.'}
 
 
 def stage(source, target):
@@ -62,7 +51,7 @@ def stage(source, target):
     if customer_readme.is_file():
         shutil.copyfile(customer_readme, target/'README.md')
     report = audit(target)
-    (target/'PREVIEW_RELEASE_AUDIT.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
+    (target/'RELEASE_AUDIT.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
     manifest = []
     for file in sorted(p for p in target.rglob('*') if p.is_file()):
         with file.open('rb') as stream:

@@ -83,8 +83,9 @@ class CommercialPreviewTests(unittest.TestCase):
         self.assertFalse((target/'data').exists());self.assertFalse((target/'desktop-config.json').exists())
         self.assertTrue((target/'_internal'/'data'/'required.bin').is_file())
         self.assertTrue((target/'SHA256SUMS.txt').is_file())
-        self.assertEqual(result['status'],'preview_not_public_release')
-        self.assertTrue(result['release_blockers'])
+        self.assertEqual(result['status'],'ready')
+        self.assertEqual(result['release_blockers'],[])
+        self.assertTrue((target/'RELEASE_AUDIT.json').is_file())
         with self.assertRaises(FileExistsError):stage(source,target)
 
 

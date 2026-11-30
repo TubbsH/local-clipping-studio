@@ -56,3 +56,10 @@ dist-editor-preview/
 research/opusclip/
 tools/rea/
 research/ai-virality-predictor/
+
+# Public release builds
+dist-release/
+build-release/
+build-release.log
+release-staging/
+*.zip

@@ -1,55 +1,72 @@
 # Local Clipping Studio
 
-A Windows desktop workspace for turning recordings into short clips with local captions, framing, previews and exports. Independent software; no OpusClip services or proprietary code. Current build: **0.5.0-preview.1 — commercial preview**, with unresolved public-release gates documented in [the Steam release plan](release/STEAM_RELEASE_PLAN.md).
+**A free, open-source clip maker that runs entirely on your own PC.** Turn long streams, podcasts and gameplay recordings into captioned vertical clips for TikTok, Reels and Shorts — no subscription, no upload to a cloud service, no AI credits.
 
-## Desktop preview
+![Clip editor](research/focused-clip-editor.png)
 
-Open `dist-editor-preview/Local Clipping Studio/Local Clipping Studio.exe`, keeping the complete folder together. Run `Install Local Clipping Studio.cmd` to add Desktop and Start menu shortcuts. This personal preview uses your existing configured library. The renamed product deliberately retains the old `LocalClipStudio` data-folder identifier for upgrade compatibility.
+## Download
 
-Press **F1** or choose **Help & setup** for first-run guidance, speech model preparation, privacy/storage information, version details, diagnostics and third-party notices. A first-time speech model download requires internet; cached models run offline. Speech processing uses an int8 CPU model; optional Ollama vision review can use supported GPUs. Python is bundled in the desktop build; WebView2 is required.
+Grab the latest Windows build from the [**Releases page**](https://github.com/TubbsH/local-clipping-studio/releases/latest), unzip it, and run `Local Clipping Studio.exe`. Python and FFmpeg are bundled.
 
-## Workflow
+> Windows may show a SmartScreen warning because the app isn't code-signed. Click **More info → Run anyway**.
 
-1. Import MP4, MOV, MKV, WebM, AVI or M4V, or import a supported completed YouTube/Twitch video with internet access. Incompatible local containers/codecs are prepared for playback. Failed imports can be retried.
-2. Find moments with the quick audio activity scan, the repository virality benchmark, or the benchmark plus optional local conversation/gameplay review. Only candidate clips are transcribed. A separate selected-range transcription and captioned export also reuse cached coverage.
-3. Search/filter/sort clips, preview source ranges and open a clip to trim. Choose original, fill, blurred fit, facecam/gameplay or experimental podcast speaker-follow framing. Speaker estimates can be wrong; review and edit camera points.
-4. Correct word captions, customize caption design and headlines, save with Ctrl+S, create a cached styled preview, then export MP4. SRT/VTT/text downloads include saved caption corrections. Exports are limited to ten minutes per clip.
-5. Search/rename projects, review export history and use Recently deleted to restore projects. Permanent deletion requires confirmation and frees stored media. The app blocks closing during video, model or publishing jobs and protects unsaved edits.
+Requires Windows 10/11 (64-bit) and Microsoft Edge WebView2 (already installed on most PCs).
 
-The benchmark uses the published rounded linear coefficients from `123angmish/ai-virality-predictor`, pinned at `89a56f10895fddce7cb2d4da8159e28ec300d6ad`. Its training data is synthetic. Measured motion, approximate cuts, audio RMS, caption word rate, color and source aspect replace available upstream placeholders. Text coverage is unmeasured; the score uses 0.4 and shows a range varying coverage from 0 to 0.8. That range is not predictive confidence. Scores and AI editorial feedback are separate, are saved analysis snapshots and do not establish viral potential on real audiences. Details and MIT attribution ship in `assets/virality_predictor`.
+## Features
 
-Optional vision review connects only to loopback Ollama, rejects cloud-backed models and reviews three frames plus transcript text per candidate. Install Ollama separately and run `ollama pull gemma3:4b` to prepare the optional model. It does not identify people or reliably recognize every gameplay event.
+- **Import** MP4, MOV, MKV, WebM, AVI or M4V files, or paste a YouTube / Twitch link (videos, Shorts, VODs, clips).
+- **Find clips** with a quick audio-activity scan, a virality benchmark score, or an optional local AI review of conversation and gameplay (via [Ollama](https://ollama.com)).
+- **Local transcription** with [faster-whisper](https://github.com/SYSTRAN/faster-whisper). Only the clips you choose are transcribed.
+- **Word-level captions**: click any word to fix it, choose phrase or karaoke style, and customize font, size, colors, outline, shadow and background.
+- **Framing layouts**: fill, blurred fit, facecam + gameplay stack, **automatic webcam detection**, and **podcast speaker-follow** that pans to whoever is talking.
+- **Edit view** with trim sliders, styled previews and full-quality **MP4 export and download**.
+- **SRT / VTT / text** caption downloads.
+- Optional **TikTok / Instagram publishing** with your own developer access.
+- Project search, rename, recently-deleted with restore, and light / dark themes.
 
-Optional social publishing requires the user's own platform developer/account access. Credentials use Windows DPAPI; they are never included in a customer package. Review platform setup in Publishing & setup. Live publishing has not been accepted across all account configurations; do not advertise universal support. Link imports, model downloads and explicit publishing use the internet; editing and cached-model inference stay local. The app itself has no built-in analytics or automatic support uploads.
+Speaker-follow, webcam detection and AI scores are best-effort. Review results before posting.
 
-## Development and validation
+## Privacy
 
-Use Python 3.11/3.12 on Windows. `start.ps1 -Setup` prepares source dependencies; `start.ps1` serves the browser version at localhost:8765. `start-desktop.ps1` opens the native window. Do not open browser and desktop builds against the same library concurrently.
+Editing, transcription, face framing, previews and exports all run locally. The app has no analytics and no automatic uploads. It uses the internet only for the one-time speech-model download, link imports, and publishing you start yourself. Projects are stored in `%LOCALAPPDATA%\LocalClipStudio\data`.
+
+## Run from source
+
+Requires Windows and Python 3.12 or 3.13.
 
 ```powershell
-$env:TEMP=(Resolve-Path tests/runtime-temp).Path
-$env:TMP=$env:TEMP
-.venv/Scripts/python.exe -m unittest discover -s tests
-powershell -ExecutionPolicy Bypass -File build-desktop.ps1
+git clone https://github.com/TubbsH/local-clipping-studio.git
+cd local-clipping-studio
+.\start.ps1 -Setup      # first run: create .venv, install dependencies, start the app
 ```
 
-The build script collects installed dependency notices and creates the personal preview. `-CustomerBuild` omits the developer data configuration. `tools/stage_customer_build.py` stages a separate customer candidate with hashes and a release audit; see `release/STEAM_RELEASE_PLAN.md`. Customer data defaults to `%LOCALAPPDATA%/LocalClipStudio/data`; a `LOCAL_CLIP_DATA` override takes precedence. No publisher identity, paid activation, Steam ownership checks or Steam publishing actions are configured.
+After setup, `.\start.ps1` serves the browser version at http://127.0.0.1:8765 and `.\start-desktop.ps1` opens the native desktop window.
 
-The current bundled FFmpeg enables GPL/version3 components. Native libraries/model terms, corresponding-source obligations, a standard public-shipping runtime, code signing, publisher policies, fresh-PC testing and Steamworks review remain release gates. Do not sell or upload this development preview as a finished retail build. Planning drafts are in `release/`; package staging does not certify legal/security compliance.
+Don't run the browser and desktop versions against the same library at the same time.
 
+### Tests
 
-## Automatic webcam layout
+```powershell
+New-Item -ItemType Directory -Force tests/runtime-temp | Out-Null
+$env:TEMP = (Resolve-Path tests/runtime-temp).Path; $env:TMP = $env:TEMP
+.venv/Scripts/python.exe -m unittest discover -s tests
+```
 
-In Frame your clip, use **Detect webcam & stack clip**. The app saves your clip settings and inspects up to nine frames within that range using the bundled local YuNet face detector and inset-panel edges. A stable, confidently bounded webcam is placed in the upper third of a 9:16 frame; the largest clean gameplay region fills the lower two thirds. It does not transcribe audio or call a cloud model.
+### Build the Windows app
 
-Review the automatically rendered frame preview and adjust the existing Facecam / Gameplay source-region fields when needed. Borderless or ambiguous faces offer **Try suggested split** without changing the current layout automatically; save after reviewing. Portrait inputs and clips without a stable inset preserve their existing framing. This detects conventional rectangular inset cameras; unusual overlays, frequent scene changes and avatar cameras may need manual cropping. Changes typed during detection are retained. Saved framing is used for styled previews and MP4 exports.
+```powershell
+.\build-desktop.ps1 -OutputDirectory dist-release -CustomerBuild
+.venv/Scripts/python.exe tools/stage_customer_build.py "dist-release/Local Clipping Studio" "release-staging/Local Clipping Studio"
+```
 
-### Project screens and Recently deleted
+`-CustomerBuild` leaves out your personal library path; the staging script copies the build without any projects, logs, models or credentials and writes a `SHA256SUMS.txt`.
 
-Use **+ New project** for video uploads and link imports. Opening a saved project takes you to its separate editing workspace. **Return to project** brings back the current workspace with unsaved edits intact. Processing status stays visible on both screens.
+## How the virality score works
 
-In **Recently deleted**, choose **Delete permanently**, then confirm. Errors remain inside the dialog so you can retry. Windows read-only files are handled automatically; files held open by another program may still need that program closed. Permanent deletion erases the project files and cannot be restored.
+The benchmark uses the published linear coefficients from [`123angmish/ai-virality-predictor`](https://github.com/123angmish/ai-virality-predictor) (MIT), pinned at `89a56f1`. That model was trained on synthetic data, so the score is a rough editorial signal, not a prediction of real-world views. Details are in `assets/virality_predictor`.
 
-### Focused clip editor
+## License
 
-Open a clip from **Clips** to edit it. **Trim**, **Framing**, and **Captions** are separate tabs beside the video. Drag start/end sliders, set timestamps from the source player, or open exact timestamps for numeric entry. **Play selected range** checks the trim; **Preview edited clip** saves the current settings and renders the actual framing and captions. **Save changes** saves caption corrections too. Exports have their own view. Advanced crop and typography settings remain available in expandable sections.
+[MIT](LICENSE) © 2026 Tubl. Bundled third-party components (FFmpeg, Python, Whisper models, MediaPipe, YuNet and others) keep their own licenses — see [`static/third-party-notices.txt`](static/third-party-notices.txt) and `assets/`.
+
+Local Clipping Studio is independent software and is not affiliated with OpusClip or any other clipping service.
