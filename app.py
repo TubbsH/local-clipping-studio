@@ -1176,6 +1176,28 @@ def download_captions(pid: str, start: float, end: float, format: Literal['srt',
                     headers={'Content-Disposition': f'attachment; filename="{filename}"', 'Cache-Control': 'no-store'})
 
 
+@app.get('/api/projects/{pid}/waveform')
+def waveform(pid: str, start: float, end: float, points: int = 600):
+    """Peak audio levels (0–1) for the trim timeline, computed locally from a short range."""
+    import numpy as np
+    if not all(math.isfinite(v) for v in (start, end)) or start < 0 or not 0 < end-start <= 1800 or not 50 <= points <= 2000:
+        raise HTTPException(400, 'Choose a range up to 30 minutes')
+    source = project(pid)/'source.mp4'
+    if not source.is_file():
+        raise HTTPException(404, 'Video is still importing or is unavailable')
+    rate = 2000 if end-start > 300 else 4000
+    result = subprocess.run([ffmpeg(), '-v', 'error', '-ss', str(start), '-t', str(end-start), '-i', str(source),
+                             '-vn', '-ac', '1', '-ar', str(rate), '-f', 's16le', 'pipe:1'],
+                            capture_output=True, timeout=60, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+    samples = np.abs(np.frombuffer(result.stdout[:len(result.stdout)//2*2], dtype='<i2').astype(np.float32))
+    if result.returncode or samples.size == 0:
+        return {'start': start, 'end': end, 'peaks': [0.0]*points}
+    buckets = np.array_split(samples, points)
+    peaks = np.array([float(b.max()) if b.size else 0.0 for b in buckets])
+    scale = float(np.percentile(peaks, 98)) or 1.0
+    return {'start': start, 'end': end, 'peaks': [round(min(1.0, v/scale), 3) for v in peaks]}
+
+
 @app.get('/api/projects/{pid}/clips/{cid}/thumbnail')
 def clip_thumbnail(pid: str, cid: str):
     folder = project(pid)

@@ -27,7 +27,7 @@ function refreshCaptionDesign(){
   window.invalidateCaptionPhrases?.();
   designVersion++;$('design-image').hidden=true;
   const t=window.captionTheme(),overlay=$('caption-preview'),sample=$('design-sample');
-  const scale=Math.max(.15,($('video').clientWidth||600)/1080);
+  const scale=Math.max(.15,(window.captionStageWidth?.()||$('video').clientWidth||600)/1080);
   overlay.style.fontFamily=`Studio${t.font}`;overlay.style.fontSize=(t.font_size*scale)+'px';overlay.style.fontWeight=t.bold?'700':'400';overlay.style.color=t.color;
   overlay.style.webkitTextStroke=`${t.outline*scale}px ${t.outline_color}`;overlay.style.paintOrder='stroke fill';overlay.style.textShadow=t.shadow?`${t.shadow*scale}px ${t.shadow*scale}px 2px #000`:'none';
   overlay.style.top=t.position==='top'?'13%':t.position==='middle'?'50%':'auto';overlay.style.bottom=t.position==='bottom'?'20%':'auto';overlay.style.transform=t.position==='middle'?'translateY(-50%)':'none';
@@ -38,7 +38,7 @@ function refreshCaptionDesign(){
   updateWordPreview();
   document.fonts.load(`${t.bold?'700':'400'} ${t.font_size}px Studio${t.font}`).then(()=>updateWordPreview());
 }
-for(const id of Object.values(themeFields))$(id).addEventListener('input',()=>{window.clipDirty=true;$('clip-state').textContent='Unsaved caption design';$('design-status').textContent='Save clip to keep this design.';refreshCaptionDesign()});
+for(const id of Object.values(themeFields))$(id).addEventListener('input',()=>{window.clipDirty=true;$('clip-state').textContent='Unsaved caption design';$('design-status').textContent='';refreshCaptionDesign()});
 $('preview-captions').onclick=async()=>{
   const button=$('preview-captions'),pid=current,version=designVersion;button.disabled=true;
   try{
@@ -50,6 +50,7 @@ $('preview-captions').onclick=async()=>{
     if(designURL)URL.revokeObjectURL(designURL);designURL=URL.createObjectURL(blob);$('design-image').src=designURL;$('design-image').hidden=false;$('design-status').textContent='Rendered with the export font, styling, and framing.';
   }catch(e){$('design-status').textContent=e.message}finally{button.disabled=false}
 };
+window.refreshCaptionDesign=refreshCaptionDesign;
 window.addEventListener('resize',refreshCaptionDesign);
 refreshCaptionDesign();
 

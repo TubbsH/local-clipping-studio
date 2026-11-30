@@ -1,0 +1,67 @@
+/* Studio editor: live preview stage, trim timeline, format chips, autosave bar. */
+.studio-retired{display:none!important}
+/* The source <video> still decodes and plays audio; the canvas shows the framed picture. */
+.source-decoder{position:absolute!important;left:-9999px!important;width:4px!important;height:4px!important;padding:0!important;margin:0!important;border:0!important;opacity:0;pointer-events:none;overflow:hidden}
+.source-decoder video{width:4px!important;height:4px!important;min-height:0!important}
+
+/* Keep the whole preview column (stage + transport + timeline) within one screen while it stays pinned. */
+.edit-preview-column{top:70px!important;padding:12px!important}
+.edit-preview-column .preview-switch{margin-bottom:10px}
+.edit-preview-column .preview-switch button{min-height:34px;padding:6px 10px}
+.edit-preview-column #editor-preview-status{font-size:12px;color:var(--muted);text-align:center;margin:0 0 6px}
+.edit-preview-column #editor-preview-status:empty{display:none}
+.live-transport #preview-edited{min-width:0;width:auto;min-height:38px;padding:8px 12px;font-size:12px}
+.live-stage{position:relative;height:clamp(260px,calc(100vh - 450px),620px);aspect-ratio:9/16;max-width:100%;margin:0 auto 10px;background:#000;border-radius:14px;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+.live-stage.is-wide{height:auto;width:100%}
+.live-canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+.live-canvas.panning{cursor:grabbing}
+.live-stage #caption-preview{line-height:1.25;text-shadow:none}
+.live-headline{position:absolute;top:9.4%;left:8.3%;right:8.3%;text-align:center;color:#fff;font-family:Arial,sans-serif;font-weight:700;line-height:1.2;paint-order:stroke fill;pointer-events:none;overflow-wrap:anywhere}
+
+.live-transport{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:0 0 4px}
+.live-transport button{min-height:36px;min-width:60px;padding:6px 12px;font-size:13px}
+#live-time{font-variant-numeric:tabular-nums;font-size:12px;min-width:92px;text-align:center}
+.live-view{display:flex!important;flex-direction:row!important;align-items:center;gap:6px;font-size:12px;margin:0!important;width:auto!important}
+.live-hint{text-align:center;font-size:12px!important;color:var(--muted);margin:2px 0 8px!important}
+.trim-studio{padding-top:8px!important}.tl{height:56px!important}.trim-buttons{margin:8px 0 2px!important}
+.trim-buttons button{min-height:34px!important}
+
+.trim-studio{border-top:1px solid var(--line);padding-top:12px}
+.trim-head{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;font-size:13px}
+.trim-head #trim-length{font-variant-numeric:tabular-nums}
+.trim-keys{margin-left:auto;font-size:11px!important}
+.tl{--wave:#7d8f84;position:relative;height:68px;margin:10px 8px 4px;border-radius:8px;background:var(--soft);border:1px solid var(--line);touch-action:none;cursor:pointer;user-select:none}
+[data-theme=dark] .tl{--wave:#6f8277}
+#tl-wave{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.tl-shade{position:absolute;top:0;bottom:0;background:rgba(0,0,0,.32);pointer-events:none}
+#tl-shade-left{left:0;border-radius:8px 0 0 8px}#tl-shade-right{border-radius:0 8px 8px 0}
+.tl-sel{position:absolute;top:-1px;bottom:-1px;border:2px solid var(--accent);border-radius:6px;cursor:grab;box-sizing:border-box}
+.tl.dragging .tl-sel{cursor:grabbing}
+.tl-handle{position:absolute;top:-2px;bottom:-2px;width:14px;background:var(--accent);cursor:ew-resize;border-radius:5px}
+.tl-handle::after{content:'';position:absolute;left:5px;top:35%;bottom:35%;width:4px;border-left:1px solid rgba(0,0,0,.45);border-right:1px solid rgba(0,0,0,.45)}
+.tl-handle:focus-visible{outline:3px solid var(--ink);outline-offset:1px}
+#tl-start{left:-8px}#tl-end{right:-8px}
+.tl-playhead{position:absolute;top:-6px;bottom:-6px;width:2px;margin-left:-1px;background:#ff4f4f;pointer-events:none;border-radius:1px}
+.tl-ruler{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted);margin:0 8px;font-variant-numeric:tabular-nums}
+.tl-ruler #tl-mid{text-align:center}
+.trim-buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 6px}
+.trim-buttons button{min-height:40px;font-size:13px}
+.trim-studio details{margin-top:6px;font-size:13px}
+.trim-studio details label{display:inline-flex;flex-direction:column;gap:4px;margin:8px 12px 0 0;font-size:12px}
+.trim-studio details input{width:120px}
+
+.edit-controls-column>.studio-section{margin:0 0 14px;padding:20px;background:var(--surface);border:1px solid var(--line);border-radius:14px;min-width:0}
+.edit-controls-column>.studio-section:first-of-type h2{margin-top:0}
+.edit-controls-column small.muted{display:block;font-size:11px;margin-top:-2px}
+.format-chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;margin:12px 0 4px}
+.format-chip{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:10px 12px;min-height:60px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:none}
+.format-chip strong{font-size:13px}.format-chip small{font-size:11px;color:var(--muted);font-weight:400;line-height:1.35}
+.format-chip:hover{border-color:var(--accent)}
+.format-chip.active{border-color:var(--accent);background:var(--selected);box-shadow:inset 0 0 0 1px var(--accent)}
+
+#fill-controls>p{grid-column:1/-1;margin:0}
+.editor-save-actions{grid-template-columns:minmax(0,1fr) auto!important;align-items:center}
+.editor-save-actions #export{min-width:190px}
+.autosave-state{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+#preview-edited.secondary{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+@media(max-width:1100px){.live-stage{height:clamp(300px,60vh,560px)}}

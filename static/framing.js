@@ -23,7 +23,7 @@ function framingChanged(){
   $('gameplay-controls').hidden=$('layout').value!=='gameplay';
   $('podcast-controls').hidden=$('layout').value!=='podcast';
   $('focus-x-value').value=$('focus-x').value+'%';$('focus-y-value').value=$('focus-y').value+'%';
-  $('framing-status').textContent='Preview uses the source player’s current timestamp.';
+  $('framing-status').textContent='';
 }
 window.framingOptions=framingOptions;
 window.drawFraming=p=>{

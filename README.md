@@ -20,7 +20,7 @@ Requires Windows 10/11 (64-bit) and Microsoft Edge WebView2 (already installed o
 - **Local transcription** with [faster-whisper](https://github.com/SYSTRAN/faster-whisper). Only the clips you choose are transcribed.
 - **Word-level captions**: click any word to fix it, choose phrase or karaoke style, and customize font, size, colors, outline, shadow and background.
 - **Framing layouts**: fill, blurred fit, facecam + gameplay stack, **automatic webcam detection**, and **podcast speaker-follow** that pans to whoever is talking.
-- **Edit view** with trim sliders, styled previews and full-quality **MP4 export and download**.
+- **Live editor**: a 9:16 preview that shows framing, captions and headline instantly as you change them, a zoomed trim timeline with audio waveform and draggable handles (snaps to words; I/O/Space shortcuts), automatic saving, and one-click **Export & download**.
 - **SRT / VTT / text** caption downloads.
 - Optional **TikTok / Instagram publishing** with your own developer access.
 - Project search, rename, recently-deleted with restore, and light / dark themes.
