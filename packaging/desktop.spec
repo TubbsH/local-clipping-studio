@@ -35,6 +35,15 @@ if node:binaries.append((node,'runtime'))
 excluded=['PyQt5','PyQt6','PySide2','PySide6','tkinter','scipy','pandas','torch','tensorflow']
 if closed_release:excluded.append('imageio_ffmpeg')
 a=Analysis([str(root/'desktop.py')],pathex=[str(root)],binaries=binaries,datas=resources,hiddenimports=list(set(hidden)),excludes=excluded,hooksconfig={'matplotlib':{'backends':['Agg']}},noarchive=False)
+# Always ship Windows' own (newest) Microsoft C++ runtime. PyInstaller resolves these by
+# PATH, so an app earlier on PATH (e.g. a Java JDK) can supply an old 14.29 copy; newer
+# native libraries such as CTranslate2 then crash in msvcp140 when loading a model.
+system32=Path(os.environ.get('SystemRoot',r'C:\Windows'))/'System32'
+vc_runtime={'msvcp140.dll','msvcp140_1.dll','msvcp140_2.dll','msvcp140_atomic_wait.dll','msvcp140_codecvt_ids.dll',
+            'vcruntime140.dll','vcruntime140_1.dll','concrt140.dll','vccorlib140.dll'}
+a.binaries=[(dest,str(system32/Path(dest).name),kind)
+            if Path(dest).parent==Path('.') and Path(dest).name.lower() in vc_runtime and (system32/Path(dest).name).is_file()
+            else (dest,src,kind) for dest,src,kind in a.binaries]
 if closed_release:
     forbidden=[item for item in a.binaries+a.datas if any(token in str(item[0]).lower() for token in ('libx264','libx265','libxvid','codex-rejected-cas'))]
     if forbidden:raise RuntimeError('Forbidden developer/GPL media files were collected into the closed-source build')
