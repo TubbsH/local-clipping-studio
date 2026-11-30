@@ -1,0 +1,352 @@
+{
+  "scope": "Installed runtime dependency build inputs; not a complete binary SBOM",
+  "packages": [
+    {
+      "name": "absl-py",
+      "version": "2.5.1",
+      "declared_license": "Apache-2.0"
+    },
+    {
+      "name": "annotated-doc",
+      "version": "0.0.5",
+      "declared_license": "MIT"
+    },
+    {
+      "name": "annotated-types",
+      "version": "0.8.0",
+      "declared_license": "MIT"
+    },
+    {
+      "name": "anyio",
+      "version": "4.15.1",
+      "declared_license": "MIT"
+    },
+    {
+      "name": "av",
+      "version": "16.1.0",
+      "declared_license": "BSD-3-Clause"
+    },
+    {
+      "name": "bottle",
+      "version": "0.13.4",
+      "declared_license": "MIT"
+    },
+    {
+      "name": "brotli",
+      "version": "1.2.1",
+      "declared_license": "MIT"
+    },
+    {
+      "name": "certifi",
+      "version": "2026.10.23",
+      "declared_license": "MPL-2.0"
+    },
+    {
+      "name": "cffi",
+      "version": "2.1.1",
+      "declared_license": "MIT-0"
+    },
+    {
+      "name": "charset-normalizer",
+      "version": "3.5.2",
+      "declared_license": "MIT"
+    },
+    {
+      "name": "click",
+      "version": "8.5.0",
+      "declared_license": "BSD-3-Clause"
+    },
+    {
+      "name": "clr_loader",
+      "version": "0.3.1",
+      "declared_license": "NOASSERTION"
+    },
+    {
+      "name": "colorama",
+      "version": "0.4.6",
+      "declared_license": "NOASSERTION"
+    },
+    {
+      "name": "contourpy",
+      "version": "1.4.0",
+      "declared_license": "BSD-3-Clause"
+    },
+    {
+      "name": "ctranslate2",
+      "version": "4.8.3",
+      "declared_license": "MIT"
+    },
+    {
+      "name": "cycler",
+      "version": "0.12.1",
+      "declared_license": "Full license text in notices"
+    },
+    {
+      "name": "fastapi",
+      "version": "0.162.0",
+      "declared_license": "MIT"
+    },
+    {
+      "name": "faster-whisper",
+      "version": "1.2.1",
+      "declared_license": "MIT"
+    },
+    {
+      "name": "filelock",
+      "version": "4.2.4",
+      "declared_license": "MIT"
+    },
+    {
+      "name": "flatbuffers",
+      "version": "25.12.19",
+      "declared_license": "Apache 2.0"
+    },
+    {
+      "name": "fonttools",
+      "version": "4.67.0",
+      "declared_license": "MIT"
+    },
+    {
+      "name": "fsspec",
+      "version": "2026.9.0",
+      "declared_license": "BSD-3-Clause"
+    },
+    {
+      "name": "h11",
+      "version": "0.16.0",
+      "declared_license": "MIT"
+    },
+    {
+      "name": "hf-xet",
+      "version": "1.7.0",
+      "declared_license": "Apache-2.0"
+    },
+    {
+      "name": "httpcore",
+      "version": "1.0.9",
+      "declared_license": "BSD-3-Clause"
+    },
+    {
+      "name": "httpcore2",
+      "version": "2.16.0",
+      "declared_license": "BSD-3-Clause"
+    },
+    {
+      "name": "httpx",
+      "version": "0.28.1",
+      "declared_license": "BSD-3-Clause"
+    },
+    {
+      "name": "httpx2",
+      "version": "2.16.0",
+      "declared_license": "BSD-3-Clause"
+    },
+    {
+      "name": "huggingface_hub",
+      "version": "2.3.0",
+      "declared_license": "Apache-2.0"
+    },
+    {
+      "name": "idna",
+      "version": "3.20",
+      "declared_license": "BSD-3-Clause"
+    },
+    {
+      "name": "imageio-ffmpeg",
+      "version": "0.6.0",
+      "declared_license": "BSD-2-Clause"
+    },
+    {
+      "name": "kiwisolver",
+      "version": "1.5.1",
+      "declared_license": "Full license text in notices"
+    },
+    {
+      "name": "matplotlib",
+      "version": "3.11.2",
+      "declared_license": "Full license text in notices"
+    },
+    {
+      "name": "mediapipe",
+      "version": "0.10.35",
+      "declared_license": "Apache 2.0"
+    },
+    {
+      "name": "mutagen",
+      "version": "1.48.1",
+      "declared_license": "GPL-2.0-or-later"
+    },
+    {
+      "name": "numpy",
+      "version": "2.5.4",
+      "declared_license": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0"
+    },
+    {
+      "name": "onnxruntime",
+      "version": "1.31.0",
+      "declared_license": "MIT License"
+    },
+    {
+      "name": "opencv-contrib-python",
+      "version": "5.0.0.93",
+      "declared_license": "Apache 2.0"
+    },
+    {
+      "name": "opentelemetry-api",
+      "version": "1.45.1",
+      "declared_license": "Apache-2.0"
+    },
+    {
+      "name": "packaging",
+      "version": "26.3",
+      "declared_license": "Apache-2.0 OR BSD-2-Clause"
+    },
+    {
+      "name": "pillow",
+      "version": "13.0.0",
+      "declared_license": "MIT-CMU"
+    },
+    {
+      "name": "protobuf",
+      "version": "7.36.2",
+      "declared_license": "3-Clause BSD License"
+    },
+    {
+      "name": "proxy_tools",
+      "version": "0.1.0",
+      "declared_license": "MIT"
+    },
+    {
+      "name": "pycparser",
+      "version": "3.12",
+      "declared_license": "BSD-3-Clause"
+    },
+    {
+      "name": "pycryptodomex",
+      "version": "3.24.1",
+      "declared_license": "BSD, Public Domain"
+    },
+    {
+      "name": "pydantic",
+      "version": "2.14.1",
+      "declared_license": "MIT"
+    },
+    {
+      "name": "pydantic_core",
+      "version": "2.50.1",
+      "declared_license": "MIT"
+    },
+    {
+      "name": "pyparsing",
+      "version": "3.3.3",
+      "declared_license": "MIT"
+    },
+    {
+      "name": "python-dateutil",
+      "version": "3.0.0",
+      "declared_license": "Dual License"
+    },
+    {
+      "name": "python-multipart",
+      "version": "0.0.32",
+      "declared_license": "Apache-2.0"
+    },
+    {
+      "name": "pythonnet",
+      "version": "3.2.1",
+      "declared_license": "MIT"
+    },
+    {
+      "name": "pywebview",
+      "version": "6.2.1",
+      "declared_license": "Full license text in notices"
+    },
+    {
+      "name": "PyYAML",
+      "version": "6.0.3",
+      "declared_license": "MIT"
+    },
+    {
+      "name": "requests",
+      "version": "2.34.2",
+      "declared_license": "Apache-2.0"
+    },
+    {
+      "name": "six",
+      "version": "1.17.0",
+      "declared_license": "MIT"
+    },
+    {
+      "name": "sounddevice",
+      "version": "0.5.6",
+      "declared_license": "MIT"
+    },
+    {
+      "name": "starlette",
+      "version": "1.10.0",
+      "declared_license": "BSD-3-Clause"
+    },
+    {
+      "name": "tokenizers",
+      "version": "0.23.3",
+      "declared_license": "NOASSERTION"
+    },
+    {
+      "name": "tqdm",
+      "version": "4.70.1",
+      "declared_license": "MPL-2.0 AND MIT"
+    },
+    {
+      "name": "truststore",
+      "version": "0.10.5",
+      "declared_license": "MIT"
+    },
+    {
+      "name": "typing-inspection",
+      "version": "0.4.4",
+      "declared_license": "MIT"
+    },
+    {
+      "name": "typing_extensions",
+      "version": "4.16.0",
+      "declared_license": "PSF-2.0"
+    },
+    {
+      "name": "tzdata",
+      "version": "2026.5",
+      "declared_license": "Apache-2.0"
+    },
+    {
+      "name": "urllib3",
+      "version": "2.8.0",
+      "declared_license": "MIT"
+    },
+    {
+      "name": "uvicorn",
+      "version": "0.54.0",
+      "declared_license": "BSD-3-Clause"
+    },
+    {
+      "name": "websockets",
+      "version": "17.3",
+      "declared_license": "BSD-3-Clause"
+    },
+    {
+      "name": "yt-dlp",
+      "version": "2026.10.21",
+      "declared_license": "Unlicense"
+    },
+    {
+      "name": "yt-dlp-ejs",
+      "version": "0.8.0",
+      "declared_license": "Unlicense AND MIT AND ISC"
+    }
+  ],
+  "review_required": [
+    "FFmpeg/PyAV native libraries and corresponding source",
+    "Face model redistribution terms",
+    "Optional downloaded model terms",
+    "Vendor Python and .NET runtimes",
+    "Publisher EULA and privacy/support terms"
+  ]
+}

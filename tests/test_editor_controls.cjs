@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict');
+const vm=require('node:vm');
+const fs=require('node:fs');
+const values={start:'2',end:'8','clip-title':'Moment',headline:'',model:'base','caption-style':'karaoke',captions:true};
+const context=vm.createContext({window:{},document:{getElementById:id=>({value:values[id],checked:values[id]})},validateFraming:()=>({layout:'vertical'})});
+const source=fs.readFileSync('static/clip-editor.js','utf8').split('function applyClip(')[0];
+vm.runInContext("const $=id=>document.getElementById(id);",context);vm.runInContext(source,context);
+vm.runInContext("clipProject={duration:10,framing:{layout:'fit',focus_x:.25}}",context);
+const defaults=vm.runInContext('projectClipDefaults()',context);
+assert.equal(defaults.layout,'fit');assert.equal(defaults.focus_x,.25);assert.equal(defaults.speaker_shots.length,0);
+vm.runInContext('clipProject={duration:10}',context);
+assert.equal(vm.runInContext('projectClipDefaults().layout',context),'vertical');
+assert.equal(vm.runInContext('clipOptions().end',context),8);
+values.end='1';assert.throws(()=>vm.runInContext('clipOptions()',context),/end time after the start/);
+values.end='20';assert.throws(()=>vm.runInContext('clipOptions()',context),/within the source video/);
+values.end='8';values.start='-1';assert.throws(()=>vm.runInContext('clipOptions()',context),/end time after the start/);
+console.log('Clip defaults and friendly trim validation: passed');

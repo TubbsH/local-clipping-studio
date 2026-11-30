@@ -1,0 +1,15 @@
+"DepotBuildConfig"
+{
+    "DepotID" "REPLACE_WITH_YOUR_WINDOWS_DEPOT_ID"
+    "FileMapping"
+    {
+        "LocalPath" "*"
+        "DepotPath" "."
+        "recursive" "1"
+    }
+    "FileExclusion" "*.log"
+    "FileExclusion" "desktop-config.json"
+    "FileExclusion" "desktop-self-test.json"
+    "FileExclusion" "PREVIEW_RELEASE_AUDIT.json"
+    "FileExclusion" "SHA256SUMS.txt"
+}

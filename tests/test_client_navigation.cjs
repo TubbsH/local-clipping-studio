@@ -1,0 +1,34 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const elements=new Map();
+function element(id){if(!elements.has(id))elements.set(id,{id,hidden:false,disabled:false,textContent:'',value:'',dataset:{},classList:{toggle(){}},setAttribute(){},removeAttribute(){},replaceChildren(){},querySelectorAll(){return []},addEventListener(){},scrollIntoView(){},showModal(){this.open=true},close(){this.open=false}});return elements.get(id)}
+const context=vm.createContext({console,window:{},document:{getElementById:element,addEventListener(){},querySelectorAll(){return []},querySelector(){return element('main')}},clearTimeout,setTimeout,AbortController,fetch:async()=>({ok:true,json:async()=>[]})});
+const source=fs.readFileSync('static/app.js','utf8').split("$('upload').onsubmit=")[0];
+vm.runInContext(source,context);
+(async()=>{
+  vm.runInContext("current='project';window.clipDirty=true;window.captionDirty=true;showWorkspaceView('create')",context);
+  assert.equal(element('project-screen').hidden,true);assert.equal(element('create-screen').hidden,false);assert.equal(element('return-project').hidden,false);
+  assert.equal(context.window.clipDirty,true);assert.equal(context.window.captionDirty,true);
+  vm.runInContext("showWorkspaceView('project')",context);
+  assert.equal(element('create-screen').hidden,true);assert.equal(element('project-screen').hidden,false);
+  vm.runInContext("showJob({operation:'analyze',status:'running',progress:42,message:'Scanning audio…'})",context);
+  assert.equal(element('discovery-progress').hidden,false);assert.equal(element('discovery-bar').value,42);assert.equal(element('discovery-percent').textContent,'42%');
+  vm.runInContext("showJob({operation:'analyze',status:'done',progress:100,message:'Ready'})",context);
+  assert.equal(element('discovery-progress-title').textContent,'Clips ready');
+  vm.runInContext("showJob({operation:'analyze',status:'error',message:'Scan failed'})",context);
+  assert.equal(element('discovery-bar').value,0);assert.equal(element('discovery-percent').textContent,'Stopped');
+  vm.runInContext("showJob({operation:'export',status:'running',message:'Rendering'})",context);
+  assert.equal(element('discovery-progress').hidden,true);
+  const button={disabled:false};context.testButton=button;
+  vm.runInContext("permanentlyDeleteProject({id:'fixture',name:'Test project'},testButton)",context);
+  assert.equal(element('permanent-delete-dialog').open,true);
+  let calls=0;
+  context.fetch=async()=>{calls++;return {ok:false,status:409,json:async()=>({detail:'File still open. Try again.'})}};
+  await element('permanent-delete-confirm').onclick();
+  assert.equal(calls,1);assert.equal(element('permanent-delete-dialog').open,true);assert.match(element('permanent-delete-error').textContent,/File still open/);assert.equal(button.disabled,false);
+  context.fetch=async(path,options)=>{if(options?.method==='DELETE')assert.deepEqual(JSON.parse(options.body),{confirmed:true});return {ok:true,json:async()=>[]}};
+  await element('permanent-delete-confirm').onclick();
+  assert.equal(element('permanent-delete-dialog').open,false);assert.match(element('status').textContent,/Permanently deleted/);
+  console.log('Client navigation, dirty-edit preservation, deletion failure/retry: passed');
+})().catch(error=>{console.error(error);process.exitCode=1});

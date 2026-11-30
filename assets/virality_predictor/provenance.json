@@ -1,0 +1,6 @@
+{
+  "repository": "https://github.com/123angmish/ai-virality-predictor",
+  "commit": "89a56f10895fddce7cb2d4da8159e28ec300d6ad",
+  "implementation": "Published rounded linear coefficients from backend/model_metadata.json; no pickle loading. Real bounded clip measurements replace upstream placeholder features.",
+  "limitations": "Synthetic training data; no demonstrated predictive accuracy on real uploads. Text overlay is unmeasured; show a score interval over training range 0..0.8."
+}

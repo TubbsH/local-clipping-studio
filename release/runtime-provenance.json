@@ -1,0 +1,38 @@
+{
+  "verified_date": "2026-10-26",
+  "developer": "Tubl",
+  "distribution_preference": "closed_source",
+  "python": {
+    "version": "3.13.17",
+    "installer": "python-3.13.17-amd64.exe",
+    "provider": "Python Software Foundation",
+    "authenticode_verified": true,
+    "installer_sha256": "5da012101ba2e17113a9a1cd901e9ce1441086f2b7ecb5de06ec94163899a190",
+    "environment": ".venv-release",
+    "status": "base_dependencies_installed_only_rebuilt_decoder_missing"
+  },
+  "media_cli": {
+    "version": "ffmpeg version n8.1.3-24-g92611900bb-20261026 Copyright (c) 2000-2026 the FFmpeg developers",
+    "sha256": "ea039032d89939c4c4d033cdcb0b61b13eb1323c7d7da32f98d4577da530386d",
+    "technical_screen_passed": true,
+    "render_validation": "All five layouts and captioned 1080x1920 H.264/AAC export passed on synthetic test media."
+  },
+  "decoder": {
+    "upstream": "https://github.com/PyAV-Org/PyAV",
+    "revision": "bae50fa636afc1e5fd4ede2961c824aaa9a5a81d",
+    "status": "pending_compiler_install_and_rebuild",
+    "build_tools": "Microsoft C++ installer is active; downloads are timing out and retrying"
+  },
+  "steam": {
+    "registered": false,
+    "app_id": null,
+    "depot_id": null,
+    "support_email": null,
+    "website": null
+  },
+  "release_ready": false,
+  "regression_tests": {
+    "passed": 104,
+    "environment": "existing development environment; official release environment awaits decoder"
+  }
+}
