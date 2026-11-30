@@ -1216,16 +1216,29 @@ def rendered_clip_preview(pid: str, options: Export):
     return submit(pid, 'preview', options)
 
 
+def export_filename(p, name):
+    """Readable download name for a finished export, e.g. 'Best-moment.mp4'."""
+    title = (p.get('export_details', {}).get(name, {}).get('settings', {}).get('title') or '').strip()
+    title = title or (p.get('name') or 'clip').strip()
+    safe = re.sub(r'[^\w\- ]+', '', title, flags=re.UNICODE).strip()
+    safe = re.sub(r'\s+', '-', safe)[:80].strip('-') or 'clip'
+    return f'{safe}-{Path(name).stem[:6]}.mp4'
+
+
 @app.get('/media/{pid}/{name}')
-def media(pid: str, name: str):
+def media(pid: str, name: str, download: bool = False):
     folder = project(pid)
+    p = read(folder) if name != 'source.mp4' or download else None
     if name != 'source.mp4':
-        p=read(folder)
         allowed=p.get('exports', [])+[v['file'] for v in p.get('clip_previews', {}).values()]
         if name not in allowed:
             raise HTTPException(404)
+    if download and name not in p.get('exports', []):
+        raise HTTPException(404, 'Only finished exports can be downloaded')
     if not (folder / name).is_file():
         raise HTTPException(404, 'Video is still importing or is unavailable')
+    if download:
+        return FileResponse(folder / name, media_type='video/mp4', filename=export_filename(p, name))
     return FileResponse(folder / name, media_type='video/mp4')
 
 

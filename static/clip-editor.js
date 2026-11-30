@@ -108,12 +108,25 @@ function renderClipCards(){
     if(c.ai_review){const review=c.ai_review,details=document.createElement('details'),summary=document.createElement('summary');summary.textContent=c.virality_review?'Conversation & gameplay review':'Why this score?';details.append(summary);for(const text of [...(c.editorial_score!=null?[`Separate editorial assessment: ${c.editorial_score}/100`]:[]),`Hook ${review.hook}/10 · Payoff ${review.payoff}/10 · Clarity ${review.clarity}/10 · Novelty ${review.novelty}/10 · Emotion ${review.emotion}/10`,review.reason,`Visible evidence: ${review.visual_evidence}`,`Improve it: ${review.improvement}`,'Based on the candidate transcript and three sampled frames. Not a probability of going viral.']){const p=document.createElement('p');p.textContent=text;details.append(p)}card.append(details)}
   }
 }
+// Full-quality export → real file download (the server marks it as an attachment).
+window.downloadExport=(pid,file)=>{
+  const link=document.createElement('a');link.href=`/media/${pid}/${encodeURIComponent(file)}?download=1`;link.download='';
+  document.body.append(link);link.click();link.remove();status('Downloading your finished MP4…');
+};
+// Most recent export made from a given saved clip, or null.
+window.latestExportFor=(p,clipId)=>{
+  if(!p||!clipId)return null;
+  for(const file of [...(p.exports||[])].reverse())if(p.export_details?.[file]?.settings?.clip_id===clipId)return file;
+  return null;
+};
 function renderExportHistory(){
   $('exports').replaceChildren();
   if(!clipProject.exports.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='Exported clips appear here with the settings used to create them.';$('exports').append(empty)}
   for(const file of [...clipProject.exports].reverse()){
     const record=clipProject.export_details?.[file];const row=document.createElement('div');row.className='export-entry';
-    const a=document.createElement('a');a.href=`/media/${clipProject.id}/${file}`;a.textContent=record?.settings.title||'Download clip MP4';a.download=file;row.append(a);const play=document.createElement('button');play.textContent='Preview MP4';play.onclick=()=>{$('video').pause();$('export-player').src=a.href;$('export-player').hidden=false;$('export-player').play().catch(()=>{})};row.append(play);const upload=document.createElement('button');upload.textContent='Upload / publish';upload.onclick=()=>window.preparePublication?.(clipProject.id,file,record?.settings.title||'');row.append(upload);
+    const src=`/media/${clipProject.id}/${file}`,name=document.createElement('strong');name.className='export-name';name.textContent=record?.settings.title||'Exported clip';row.append(name);
+    const pid=clipProject.id,save=document.createElement('button');save.className='export-download';save.textContent='Download MP4';save.onclick=()=>window.downloadExport(pid,file);row.append(save);
+    const play=document.createElement('button');play.textContent='Preview MP4';play.onclick=()=>{$('video').pause();$('export-player').src=src;$('export-player').hidden=false;$('export-player').play().catch(()=>{})};row.append(play);const upload=document.createElement('button');upload.textContent='Upload / publish';upload.onclick=()=>window.preparePublication?.(clipProject.id,file,record?.settings.title||'');row.append(upload);
     const details=document.createElement('small');
     details.textContent=record?`${new Date(record.created_at).toLocaleString()} · ${record.settings.start.toFixed(1)}–${record.settings.end.toFixed(1)}s · ${record.settings.layout} · ${record.settings.captions?record.settings.caption_style:'No captions'}${record.settings.headline?' · Headline':''}`:'Earlier export · settings were not recorded';row.append(details);
     if(record){const button=document.createElement('button');button.textContent='Load export settings';button.onclick=()=>{

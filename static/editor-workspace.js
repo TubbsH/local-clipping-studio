@@ -46,8 +46,20 @@
   function selectTab(key){for(const [name,pane] of Object.entries(panes)){pane.hidden=name!==key;const tab=$(`tab-${name}`);tab.setAttribute('aria-selected',String(name===key));tab.tabIndex=name===key?0:-1}}
   // Keep the everyday trim controls together; save/export stay below every tab.
   const actions=make('div','editor-save-actions');
-  actions.append($('save-clip'),$('export'),$('new-clip'),$('clip-save-status'));controls.append(actions);
+  const downloadButton=make('button','export-download','Download MP4');downloadButton.id='download-export';downloadButton.type='button';
+  actions.append($('save-clip'),$('export'),downloadButton,$('new-clip'),$('clip-save-status'));controls.append(actions);
   $('save-clip').textContent='Save changes';$('new-clip').textContent='New draft';$('export').textContent='Export MP4';
+  // Download the newest finished export of the clip being edited.
+  let exportWatch=null;
+  const syncDownload=()=>{
+    const file=window.latestExportFor(clipProject,selectedClipId),record=file&&clipProject.export_details?.[file];
+    downloadButton.disabled=!file;
+    downloadButton.title=file?`Exported ${new Date(record.created_at).toLocaleString()}. Export again after making changes.`:'Export this clip first, then download the finished MP4.';
+    if(exportWatch&&exportWatch.pid===clipProject?.id&&(clipProject.exports||[]).length>exportWatch.count&&file){
+      exportWatch=null;$('clip-save-status').textContent='Export finished. Click Download MP4 to save it.';
+    }
+  };
+  downloadButton.onclick=()=>{const file=window.latestExportFor(clipProject,selectedClipId);if(file)window.downloadExport(clipProject.id,file)};
   settings.querySelector('h2').firstChild.textContent='Trim your clip ';
   const headlineHelp=$('headline').closest('label').nextElementSibling;if(headlineHelp?.tagName==='P')headlineHelp.remove();
   for(const paragraph of settings.querySelectorAll(':scope > p.muted'))if(!paragraph.classList.contains('shortcut-hint'))paragraph.remove();
@@ -82,6 +94,7 @@
     $('trim-feedback').classList.toggle('is-error',!valid);
     $('trim-selection').style.left=`${Math.max(0,Math.min(100,start/duration*100))}%`;$('trim-selection').style.width=`${Math.max(0,Math.min(100,(end-start)/duration*100))}%`;
     $('preview-edited').disabled=busy||previewPending;$('play-trim').disabled=busy;
+    syncDownload();
   };
   window.openClipEditor=()=>{resultAvailable=false;$('show-result').disabled=true;switchPreview(false);selectTab('trim');window.syncEditorWorkspace();window.showProjectPage('edit')};
   function setTime(key,value){$(key).value=Math.round(value*10)/10;$(key).dispatchEvent(new Event('input',{bubbles:true}));switchPreview(false);$('video').currentTime=value;$('video').pause()}
@@ -103,7 +116,7 @@
   window.showRenderedPreview=(pid,file)=>{if(pid!==current)return;for(const player of document.querySelectorAll('video'))player.pause();$('rendered-player').src=`/media/${pid}/${file}`;resultAvailable=true;$('show-result').disabled=false;switchPreview(true);window.showProjectPage('edit');$('rendered-player').play().catch(()=>{});$('editor-preview-status').textContent='Edited preview ready. Refresh after making changes.'};
   const oldBusy=window.setClipBusy;window.setClipBusy=value=>{oldBusy?.(value);$('preview-edited').disabled=value||previewPending;$('play-trim').disabled=value};
   window.editorJobStatus=job=>{if(pageName==='edit'&&job.operation&&job.status!=='idle')$('editor-preview-status').textContent=job.message};
-  const exportClip=$('export').onclick;$('export').onclick=async()=>{if(window.captionDirty){try{await window.saveCaptionCorrections()}catch(error){$('clip-save-status').textContent=error.message;return}}await exportClip()};
+  const exportClip=$('export').onclick;$('export').onclick=async()=>{if(window.captionDirty){try{await window.saveCaptionCorrections()}catch(error){$('clip-save-status').textContent=error.message;return}}exportWatch={pid:current,count:(clipProject?.exports||[]).length};await exportClip()};
   const saveClip=$('save-clip').onclick;$('save-clip').onclick=async()=>{if(window.captionDirty){try{await window.saveCaptionCorrections()}catch(error){$('clip-save-status').textContent=error.message;return}}await saveClip()};
   document.addEventListener('input',event=>{
     // Native media controls also emit input events. Only settings edits

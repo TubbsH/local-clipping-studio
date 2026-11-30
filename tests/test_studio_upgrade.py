@@ -169,6 +169,22 @@ class StudioUpgradeTests(unittest.TestCase):
             result=client.get(f'/api/projects/{self.pid}/captions?start=10&end=12&format=vtt').text
             self.assertIn('&lt;hello &amp; goodbye&gt;',result)
 
+    def test_finished_export_downloads_as_named_attachment(self):
+        (self.folder/'abc123def.mp4').write_bytes(b'mp4-bytes');(self.folder/'preview-x.mp4').write_bytes(b'preview')
+        self.p.update(exports=['abc123def.mp4'],clip_previews={self.cid:dict(file='preview-x.mp4',key='k')},
+                      export_details={'abc123def.mp4':dict(created_at='2026-01-01T00:00:00+00:00',settings=dict(title='Best moment! #1',clip_id=self.cid))})
+        app.save(self.folder,self.p)
+        with TestClient(app.app, base_url='http://127.0.0.1') as client:
+            response=client.get(f'/media/{self.pid}/abc123def.mp4?download=1')
+            self.assertEqual(response.status_code,200);self.assertEqual(response.content,b'mp4-bytes')
+            self.assertIn('attachment',response.headers['content-disposition'])
+            self.assertIn('Best-moment-1-abc123.mp4',response.headers['content-disposition'])
+            inline=client.get(f'/media/{self.pid}/abc123def.mp4')
+            self.assertNotIn('attachment',inline.headers.get('content-disposition',''))
+            self.assertEqual(client.get(f'/media/{self.pid}/preview-x.mp4?download=1').status_code,404)
+            self.assertEqual(client.get(f'/media/{self.pid}/source.mp4?download=1').status_code,404)
+            self.assertEqual(client.get(f'/media/{self.pid}/missing.mp4?download=1').status_code,404)
+
     def test_atomic_save_retries_transient_file_lock(self):
         original=Path.replace;attempts=[]
         def replace(path,target):

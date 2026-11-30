@@ -54,3 +54,5 @@ button.secondary,[data-theme=dark] button.secondary{background:var(--soft);borde
 .edited-player-volume button{grid-row:1/3}
 #edited-volume{width:100%;min-width:0;min-height:32px;padding:0;accent-color:var(--accent)}
 #edited-volume-value{font-size:12px;min-width:0;text-align:right}
+.editor-save-actions #download-export{grid-column:1/-1}
+.export-entry .export-name{display:block;margin-bottom:4px}
