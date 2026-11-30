@@ -63,3 +63,6 @@ build-release/
 build-release.log
 release-staging/
 *.zip
+
+# Development screenshots stay local
+research/*.png

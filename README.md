@@ -2,7 +2,7 @@
 
 **A free, open-source clip maker that runs entirely on your own PC.** Turn long streams, podcasts and gameplay recordings into captioned vertical clips for TikTok, Reels and Shorts — no subscription, no upload to a cloud service, no AI credits.
 
-![Clip editor](research/focused-clip-editor.png)
+![Clip editor](docs/clip-editor.png)
 
 ## Download
 
