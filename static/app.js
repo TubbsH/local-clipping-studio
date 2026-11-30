@@ -134,6 +134,7 @@ function showJob(job){
 }
 async function openProject(id){
   if(id===current){showWorkspaceView('project');return}
+  await window.flushAutosave?.();
   if((window.captionDirty||window.clipDirty)&&!confirm('Discard unsaved edits?'))return;
   const version=++openVersion,revision=editRevision;status('Opening project…');
   try{

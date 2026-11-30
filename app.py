@@ -616,6 +616,7 @@ class Framing(BaseModel):
     layout: str = Field(default='vertical', pattern='^(vertical|fill|fit|gameplay|podcast|original)$')
     focus_x: float = Field(default=.5, ge=0, le=1, allow_inf_nan=False)
     focus_y: float = Field(default=.5, ge=0, le=1, allow_inf_nan=False)
+    fit_scale: float = Field(default=1.0, ge=.4, le=3, allow_inf_nan=False)  # Fit + blur picture size
     facecam: Region = Field(default_factory=lambda: Region(width=.25, height=.3))
     gameplay: Region = Field(default_factory=Region)
     speaker_shots: list[SpeakerShot] = Field(default_factory=list,max_length=600)

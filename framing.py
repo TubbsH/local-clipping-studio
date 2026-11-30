@@ -37,10 +37,14 @@ def framing_graph(options, subtitle=None, width=1080, height=1920, time_offset=N
         graph=(f'[0:v]scale={width}:{height}:force_original_aspect_ratio=increase:force_divisible_by=2,'
                f"crop={width}:{height}:x='clip(iw*({center})-ow/2,0,iw-ow)':y=(ih-oh)*{options.focus_y},setsar=1[framed]")
     elif layout == 'fit':
+        # The sharp picture is fitted inside a box of fit_scale x the frame (1 = touches the edges),
+        # then placed by focus_x/focus_y (0.5 = centered). Larger than 1 zooms in past the frame edges.
+        scale = getattr(options, 'fit_scale', 1.0) or 1.0
+        box_w, box_h = max(2, int(width*scale)//2*2), max(2, int(height*scale)//2*2)
         graph = ('[0:v]split=2[bg][fg];'
                  f'[bg]{fill(width,height)},gblur=sigma={max(2,round(width/45))}:steps=2[blurred];'
-                 f'[fg]scale={width}:{height}:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1[front];'
-                 '[blurred][front]overlay=(W-w)/2:(H-h)/2:shortest=1[framed]')
+                 f'[fg]scale={box_w}:{box_h}:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1[front];'
+                 f'[blurred][front]overlay=x=(W-w)*{options.focus_x}:y=(H-h)*{options.focus_y}:shortest=1[framed]')
     elif layout == 'gameplay':
         top_height=height//6*2
         graph = ('[0:v]split=2[face][game];'

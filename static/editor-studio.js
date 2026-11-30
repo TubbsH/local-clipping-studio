@@ -92,7 +92,7 @@
   for(const note of previewColumn.querySelectorAll(':scope > p:not(.live-hint):not([id])'))note.classList.add('studio-retired');
 
   /* ---------- Drawing ---------- */
-  let sourceView=false,needsDraw=true;
+  let sourceView=false,needsDraw=true,lastLayout=null;
   const layout=()=>$('layout').value;
   function framingNow(){try{return window.framingOptions()}catch{return null}}
   function sizeStage(){
@@ -106,6 +106,12 @@
     if(sw<=0||sh<=0)return;const scale=Math.max(dw/sw,dh/sh),cw=dw/scale,ch=dh/scale;
     ctx.drawImage(video,sx+(sw-cw)*fx,sy+(sh-ch)*fy,cw,ch,dx,dy,dw,dh);
   }
+  // Fit + blur: picture fitted inside fit_scale x the frame, placed by focus (mirrors framing.py).
+  function fitRect(o,W,H){
+    const iw=video.videoWidth||16,ih=video.videoHeight||9,s=Math.min(W/iw,H/ih)*(o.fit_scale||1),w=iw*s,h=ih*s;
+    return {x:(W-w)*o.focus_x,y:(H-h)*o.focus_y,w,h};
+  }
+  const corners=r=>[[r.x,r.y],[r.x+r.w,r.y],[r.x,r.y+r.h],[r.x+r.w,r.y+r.h]];
   function cameraX(o,t){ // mirrors framing.camera_expression (shots use source seconds)
     let previous=o.focus_x,x=o.focus_x;
     for(const s of [...(o.speaker_shots||[])].sort((a,b)=>a.at-b.at)){
@@ -130,7 +136,11 @@
       ctx.drawImage(video,Math.min(Math.max(iw*center-vw/2,0),iw-vw),(ih-vh)*o.focus_y,vw,vh,0,0,W,H);
     }else if(o.layout==='fit'){
       ctx.save();ctx.filter=`blur(${Math.max(2,W/45)}px)`;cover(0,0,iw,ih,-W*.05,-H*.05,W*1.1,H*1.1);ctx.restore();
-      const scale=Math.min(W/iw,H/ih),dw=iw*scale,dh=ih*scale;ctx.drawImage(video,(W-dw)/2,(H-dh)/2,dw,dh);
+      const r=fitRect(o,W,H);ctx.drawImage(video,r.x,r.y,r.w,r.h);
+      if(video.paused){ // resize affordance: dashed outline + corner handles
+        const k=W/stage.clientWidth;ctx.save();ctx.setLineDash([6*k,4*k]);ctx.lineWidth=1.5*k;ctx.strokeStyle='rgba(255,255,255,.85)';ctx.strokeRect(r.x,r.y,r.w,r.h);ctx.setLineDash([]);
+        ctx.fillStyle='#b8f461';const h=10*k;for(const [cx,cy] of corners(r))ctx.fillRect(cx-h/2,cy-h/2,h,h);ctx.restore();
+      }
     }else if(o.layout==='gameplay'){
       const top=Math.floor(H/6)*2,f=o.facecam,g=o.gameplay;
       cover(iw*f.x,ih*f.y,iw*f.width,ih*f.height,0,0,W,top);
@@ -162,6 +172,7 @@
       drawHeadline();renderPlayhead();
       $('live-time').textContent=`${clock(Math.max(0,video.currentTime-num('start')))} / ${clock(Math.max(0,end-num('start')))}`;
       $('caption-preview').hidden=sourceView||layout()==='original';
+      if(layout()!==lastLayout){lastLayout=layout();syncChips();syncCaptionButton();needsDraw=true} // e.g. webcam detection switched it
     }
     requestAnimationFrame(tick);
   }
@@ -175,12 +186,44 @@
   // Drag the picture to reposition (fill layout).
   let pan=null;
   // In the framed view you drag the picture; in "Show full source" you drag the 9:16 box itself.
+  // Fit + blur: drag to move the sharp picture, drag a corner (or scroll) to resize it.
+  const setFocus=(fx,fy)=>{$('focus-x').value=Math.round(Math.min(1,Math.max(0,fx))*100);$('focus-y').value=Math.round(Math.min(1,Math.max(0,fy))*100);fire($('focus-x'),'input');fire($('focus-y'),'input')};
+  const fitNow=()=>({focus_x:num('focus-x')/100,focus_y:num('focus-y')/100,fit_scale:num('fit-scale')/100});
+  function setFitScale(scale,center){ // resize about the picture's center
+    const W=stage.clientWidth,H=stage.clientHeight,s=Math.min(3,Math.max(.4,scale));
+    $('fit-scale').value=Math.round(s*100);fire($('fit-scale'),'input');
+    const r=fitRect({...fitNow(),fit_scale:s},W,H),spareX=W-r.w,spareY=H-r.h;
+    setFocus(Math.abs(spareX)>1?(center.x-r.w/2)/spareX:.5,Math.abs(spareY)>1?(center.y-r.h/2)/spareY:.5);
+  }
   canvas.addEventListener('pointerdown',e=>{
-    if(layout()!=='vertical'||!video.videoWidth)return;
-    pan={x:e.clientX,y:e.clientY,fx:num('focus-x')/100,fy:num('focus-y')/100};canvas.setPointerCapture(e.pointerId);canvas.classList.add('panning');
+    if(!video.videoWidth||!['vertical','fit'].includes(layout())||(sourceView&&layout()!=='vertical'))return;
+    const b=canvas.getBoundingClientRect(),px=e.clientX-b.left,py=e.clientY-b.top;
+    pan={x:e.clientX,y:e.clientY,fx:num('focus-x')/100,fy:num('focus-y')/100};
+    if(layout()==='fit'&&!sourceView){
+      const r=fitRect(fitNow(),b.width,b.height);pan.rect=r;
+      pan.resize=corners(r).some(([cx,cy])=>Math.abs(px-cx)<14&&Math.abs(py-cy)<14);
+      pan.center={x:r.x+r.w/2,y:r.y+r.h/2};pan.scale=num('fit-scale')/100;
+    }
+    canvas.setPointerCapture(e.pointerId);canvas.classList.add('panning');
   });
   canvas.addEventListener('pointermove',e=>{
-    if(!pan)return;const W=stage.clientWidth,H=stage.clientHeight,iw=video.videoWidth,ih=video.videoHeight;
+    if(!pan){ // cursor hint over fit corners
+      if(layout()==='fit'&&!sourceView){const b=canvas.getBoundingClientRect(),r=fitRect(fitNow(),b.width,b.height),px=e.clientX-b.left,py=e.clientY-b.top;
+        canvas.style.cursor=corners(r).some(([cx,cy])=>Math.abs(px-cx)<14&&Math.abs(py-cy)<14)?'nwse-resize':'grab'}else canvas.style.cursor='';
+      return;
+    }
+    const W=stage.clientWidth,H=stage.clientHeight,iw=video.videoWidth,ih=video.videoHeight;
+    if(layout()==='fit'&&pan.rect){
+      if(pan.resize){ // distance from center sets the new size
+        const b=canvas.getBoundingClientRect(),px=e.clientX-b.left,py=e.clientY-b.top;
+        const ratio=Math.max(Math.abs(px-pan.center.x)/(pan.rect.w/2),Math.abs(py-pan.center.y)/(pan.rect.h/2));
+        setFitScale(pan.scale*Math.max(.05,ratio),pan.center);
+      }else{
+        const spareX=W-pan.rect.w,spareY=H-pan.rect.h;
+        setFocus(Math.abs(spareX)>1?pan.fx+(e.clientX-pan.x)/spareX:pan.fx,Math.abs(spareY)>1?pan.fy+(e.clientY-pan.y)/spareY:pan.fy);
+      }
+      return;
+    }
     let fx,fy;
     if(sourceView){ // box moves with the pointer
       const spareX=W*(1-Math.min(iw,ih*9/16)/iw),spareY=H*(1-Math.min(ih,iw*16/9)/ih);
@@ -194,7 +237,13 @@
   });
   const endPan=()=>{if(pan){pan=null;canvas.classList.remove('panning');fire($('focus-x'),'change')}};
   canvas.addEventListener('pointerup',endPan);canvas.addEventListener('pointercancel',endPan);
-  canvas.addEventListener('click',()=>{if(!pan&&layout()!=='vertical')togglePlay()});
+  canvas.addEventListener('wheel',e=>{ // scroll over the preview to resize the Fit picture
+    if(layout()!=='fit'||sourceView)return;e.preventDefault();
+    const b=canvas.getBoundingClientRect(),r=fitRect(fitNow(),b.width,b.height);
+    setFitScale(num('fit-scale')/100*Math.exp(-e.deltaY*.0015),{x:r.x+r.w/2,y:r.y+r.h/2});lastInput=Date.now();
+  },{passive:false});
+  $('fit-scale').addEventListener('input',redraw);
+  canvas.addEventListener('click',()=>{if(!pan&&!['vertical','fit'].includes(layout()))togglePlay()}); // draggable layouts: no click-to-play
 
   /* ---------- Playback ---------- */
   function togglePlay(){
@@ -245,6 +294,7 @@
     for(const c of wordEdges(edge)){const d=Math.abs(c-t);if(d<gap){gap=d;best=c}}return best;
   }
   function setRange(s,e,commit){
+    if(stage.hidden&&$('show-source'))$('show-source').click(); // trimming needs the live view, not a stale render
     const round=v=>Math.round(v*100)/100;$('start').value=round(s);$('end').value=round(e);
     fire($('start'),'input');fire($('end'),'input');if(commit){fire($('start'),'change');fire($('end'),'change')}
     renderTimeline();
@@ -287,32 +337,64 @@
   function syncCaptionButton(){
     const s=num('start'),e=num('end'),has=(clipProject?.words||[]).some(w=>w.end>s&&w.start<e);
     $('transcribe-clip').hidden=!$('captions').checked||has||layout()==='original';
-    hint.textContent=layout()!=='vertical'?'':sourceView?'Drag the green box to choose what stays in frame.':'Drag the picture to reposition it.';hint.hidden=!hint.textContent;
+    hint.textContent=layout()==='fit'&&!sourceView?'Drag the picture to move it. Drag a corner or scroll to resize.':layout()!=='vertical'?'':sourceView?'Drag the green box to choose what stays in frame.':'Drag the picture to reposition it.';hint.hidden=!hint.textContent;
   }
   $('captions').addEventListener('change',syncCaptionButton);
 
-  /* ---------- Autosave ---------- */
+  /* ---------- Saving: one at a time, never during a job ---------- */
+  // Every save goes through one queue so autosave, Export and clip switching can't collide
+  // ("A clip save is already in progress").
+  let queue=Promise.resolve();
+  const serial=fn=>(...args)=>{const run=queue.then(()=>fn(...args));queue=run.catch(()=>{});return run};
+  window.saveCurrentClip=serial(window.saveCurrentClip);
+  window.saveCaptionCorrections=serial(window.saveCaptionCorrections);
+  const setSave=text=>{saveState.textContent=text};
+  const typingWord=()=>document.activeElement?.id==='word-text';
+  const isDirty=()=>window.clipDirty||(window.captionDirty&&!typingWord());
+  // The server refuses clip saves while a render/export job runs; wait for it instead of failing.
+  async function saveNow(){
+    if(!current||!isDirty())return true;
+    if(busy){setSave('Changes will save when processing finishes…');return false}
+    setSave('Saving…');
+    try{
+      if(window.captionDirty&&!typingWord())await window.saveCaptionCorrections();
+      if(window.clipDirty)await window.saveCurrentClip();
+      setSave(isDirty()?'Saving…':'All changes saved');return !isDirty();
+    }catch(err){
+      if(/newer changes|newer settings/i.test(err.message))return false; // edited mid-save; the next tick saves again
+      setSave(err.message);return false;
+    }
+  }
   let lastInput=0,saving=false;
   const touched=e=>{if(e.target.closest?.('#page-edit'))lastInput=Date.now()};
-  document.addEventListener('input',touched,true);document.addEventListener('click',touched,true);document.addEventListener('pointerup',touched,true);
-  const setSave=text=>{saveState.textContent=text};
+  document.addEventListener('input',touched,true);document.addEventListener('pointerup',touched,true);
   setInterval(async()=>{
-    if(saving||!current||page.hidden||drag||pan)return;
-    const dirty=window.clipDirty||(window.captionDirty&&document.activeElement?.id!=='word-text');
-    if(!dirty){if(saveState.textContent==='Saving…')setSave('All changes saved');return}
-    if(Date.now()-lastInput<900||window.clipSaving||window.captionSaving)return;
-    saving=true;setSave('Saving…');
-    try{
-      if(window.captionDirty&&document.activeElement?.id!=='word-text')await window.saveCaptionCorrections();
-      if(window.clipDirty)await window.saveCurrentClip();
-      setSave('All changes saved');
-    }catch(err){if(!/newer changes|newer settings/i.test(err.message))setSave(err.message)}
-    finally{saving=false}
+    if(saving||page.hidden||drag||pan||Date.now()-lastInput<700)return;
+    if(!isDirty()){if(/^Saving|^Changes will save/.test(saveState.textContent))setSave('All changes saved');return}
+    saving=true;try{await saveNow()}finally{saving=false}
   },400);
+  // Save before leaving the clip (switching clips/projects) instead of asking to discard edits.
+  window.flushAutosave=async()=>{while(saving)await new Promise(r=>setTimeout(r,50));return saveNow()};
 
   /* ---------- Export & download in one step ---------- */
   let pendingDownload=null;
-  $('export').addEventListener('click',()=>{pendingDownload={pid:current,count:(clipProject?.exports||[]).length};setSave('Exporting…')},true);
+  $('export').onclick=async()=>{
+    const pid=current;if(!pid)return;
+    $('export').disabled=true;
+    try{
+      if(busy)throw Error('Wait for the current processing to finish, then export.');
+      setSave('Saving…');
+      if(window.captionDirty)await window.saveCaptionCorrections();
+      const options=await window.saveCurrentClip();
+      options.publication=window.exportPublication?.()||null;
+      if(options.layout==='podcast'&&!options.speaker_shots?.length)window.pendingSpeakerClip=options.clip_id;
+      pendingDownload={pid,count:(clipProject?.exports||[]).length};
+      await post(`/api/projects/${pid}/export`,options);
+      if(options.publication&&$('social-auto'))$('social-auto').checked=false;
+      setSave('Exporting…');poll();
+    }catch(err){pendingDownload=null;setSave('Export failed: '+err.message)}
+    finally{$('export').disabled=false}
+  };
   const jobStatus=window.editorJobStatus;
   window.editorJobStatus=job=>{jobStatus?.(job);if(pendingDownload&&job.operation==='export'){if(job.status==='error'){pendingDownload=null;setSave('Export failed: '+job.message)}else if(job.status==='running'||job.status==='queued')setSave(job.message||'Exporting…')}};
 

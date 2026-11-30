@@ -24,8 +24,10 @@ function savedClipTranscript(clip){
   const value=text.join(' ').toLowerCase();clipTextCache.set(key,value);return value;
 }
 window.clipDirty=false;
-function projectClipDefaults(){return {layout:'vertical',focus_x:.5,focus_y:.5,facecam:{x:0,y:0,width:.25,height:.3},gameplay:{x:0,y:0,width:1,height:1},speaker_shots:[],speaker_hold:2,speaker_smooth:.35,...clipProject?.framing}}
-function clipOptions(){const start=Number($('start').value),end=Number($('end').value);if(!Number.isFinite(start)||!Number.isFinite(end)||start<0||end<=start)throw Error('Choose an end time after the start time.');if(clipProject?.duration&&end>clipProject.duration+.05)throw Error('The clip must end within the source video.');return {...validateFraming(),model:$('model').value,caption_theme:window.captionTheme?.(),start:Number($('start').value),end:Number($('end').value),captions:$('captions').checked,caption_style:$('caption-style').value,title:$('clip-title').value.trim()||`Clip ${Number($('start').value).toFixed(1)}s`,headline:$('headline').value.trim(),clip_id:selectedClipId}}
+function projectClipDefaults(){return {layout:'vertical',focus_x:.5,focus_y:.5,fit_scale:1,facecam:{x:0,y:0,width:.25,height:.3},gameplay:{x:0,y:0,width:1,height:1},speaker_shots:[],speaker_hold:2,speaker_smooth:.35,...clipProject?.framing}}
+function clipOptions(){const start=Number($('start').value),end=Number($('end').value);if(!Number.isFinite(start)||!Number.isFinite(end)||start<0||end<=start)throw Error('Choose an end time after the start time.');if(clipProject?.duration&&end>clipProject.duration+.05)throw Error('The clip must end within the source video.');const framing=validateFraming(),original=framing.layout==='original';
+// The source shape can't carry burned-in captions or a headline; the server rejects them, so leave them out.
+return {...framing,model:$('model').value,caption_theme:window.captionTheme?.(),start:Number($('start').value),end:Number($('end').value),captions:!original&&$('captions').checked,caption_style:$('caption-style').value,title:$('clip-title').value.trim()||`Clip ${Number($('start').value).toFixed(1)}s`,headline:original?'':$('headline').value.trim(),clip_id:selectedClipId}}
 function applyClip(options){
   $('start').value=options.start;$('end').value=options.end;
   $('clip-title').value=options.title||'';$('headline').value=options.headline||'';
@@ -89,11 +91,12 @@ function renderClipCards(){
     const title=document.createElement('h2');title.textContent=c.title;
     const desc=document.createElement('p');desc.textContent=`${c.start.toFixed(1)}–${c.end.toFixed(1)}s · ${c.layout||'Project framing'}${clipProject.clip_edits?.[original.id]?' · Saved edits':''}`;
     const note=document.createElement('small');note.textContent=cached?'Styled preview · framing and saved captions':'Source playback · selected time range';
-    const b=document.createElement('button');b.textContent='Edit clip';b.onclick=()=>{if(loadClip(original))window.openClipEditor?.()};
+    const b=document.createElement('button');b.textContent='Edit clip';b.onclick=async()=>{await window.flushAutosave?.();if(loadClip(original))window.openClipEditor?.()};
     const transcribe=document.createElement('button');transcribe.className='clip-transcribe';transcribe.textContent='Transcribe clip';transcribe.disabled=busy;
-    transcribe.onclick=async()=>{try{if(window.captionDirty||window.clipDirty)throw Error('Save editor changes first.');if(!loadClip(original))return;await post(`/api/projects/${clipProject.id}/transcribe`,{start:c.start,end:c.end,model:$('model').value});poll()}catch(e){status(e.message)}};
+    transcribe.onclick=async()=>{try{await window.flushAutosave?.();if(window.captionDirty||window.clipDirty)throw Error('Save editor changes first.');if(!loadClip(original))return;await post(`/api/projects/${clipProject.id}/transcribe`,{start:c.start,end:c.end,model:$('model').value});poll()}catch(e){status(e.message)}};
     const styled=document.createElement('button');styled.className='clip-transcribe';styled.textContent=(c.layout||clipProject.framing?.layout)==='podcast'&&!c.speaker_shots?.length?'Track speakers & preview':cached?'Refresh styled preview':'Create styled preview';styled.disabled=busy;
     styled.onclick=async()=>{try{
+      await window.flushAutosave?.();
       if(window.captionDirty||window.clipDirty)throw Error('Save editor changes first.');
       if(!loadClip(original))return;
       const layout=c.layout||clipProject.framing?.layout||'vertical';
@@ -178,7 +181,7 @@ $('new-clip').onclick=()=>{
   selectedClipId=null;applyClip({...projectClipDefaults(),start:0,end:Math.min(30,clipProject?.duration||30),title:'',headline:'',captions:$('layout').value!=='original',caption_style:'karaoke'});renderClipCards();
   window.showWebcamDetection?.(clipProject,null);window.openClipEditor?.();
 };
-for(const id of ['start','end','clip-title','headline','captions','caption-style','layout','focus-x','focus-y','speaker-points','speaker-hold','speaker-smooth',...['facecam','gameplay'].flatMap(p=>['x','y','width','height'].map(k=>p+'-'+k))])$(id).addEventListener('input',()=>{window.clipDirty=true;$('clip-state').textContent='Unsaved clip settings'});
+for(const id of ['start','end','clip-title','headline','captions','caption-style','layout','focus-x','focus-y','fit-scale','speaker-points','speaker-hold','speaker-smooth',...['facecam','gameplay'].flatMap(p=>['x','y','width','height'].map(k=>p+'-'+k))])$(id).addEventListener('input',()=>{window.clipDirty=true;$('clip-state').textContent='Unsaved clip settings'});
 window.addEventListener('beforeunload',e=>{if(window.clipDirty){e.preventDefault();e.returnValue=''}});
 
 let clipFilterTimer=null;

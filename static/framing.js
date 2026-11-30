@@ -10,7 +10,7 @@ function cameraPoints(){
 }
 function framingOptions(){
   const region=prefix=>Object.fromEntries(['x','y','width','height'].map(key=>[key,Number($(prefix+'-'+key).value)/100]));
-  return {layout:$('layout').value,focus_x:Number($('focus-x').value)/100,focus_y:Number($('focus-y').value)/100,facecam:region('facecam'),gameplay:region('gameplay'),speaker_shots:cameraPoints(),speaker_hold:Number($('speaker-hold').value),speaker_smooth:Number($('speaker-smooth').value)};
+  return {layout:$('layout').value,focus_x:Number($('focus-x').value)/100,focus_y:Number($('focus-y').value)/100,fit_scale:Number($('fit-scale').value)/100,facecam:region('facecam'),gameplay:region('gameplay'),speaker_shots:cameraPoints(),speaker_hold:Number($('speaker-hold').value),speaker_smooth:Number($('speaker-smooth').value)};
 }
 function validateFraming(){
   const o=framingOptions();
@@ -19,7 +19,8 @@ function validateFraming(){
 }
 function framingChanged(){
   previewVersion++;$('framing-image').hidden=true;$('preview-note').hidden=true;
-  $('fill-controls').hidden=!['vertical','fill'].includes($('layout').value);
+  $('fill-controls').hidden=!['vertical','fill','fit'].includes($('layout').value);
+  $('fit-controls').hidden=$('layout').value!=='fit';$('fit-scale-value').value=$('fit-scale').value+'%';
   $('gameplay-controls').hidden=$('layout').value!=='gameplay';
   $('podcast-controls').hidden=$('layout').value!=='podcast';
   $('focus-x-value').value=$('focus-x').value+'%';$('focus-y-value').value=$('focus-y').value+'%';
@@ -34,14 +35,14 @@ window.drawFraming=p=>{
 };
 window.applyFraming=o=>{
   $('layout').value=o.layout==='fill'?'vertical':o.layout;
-  $('focus-x').value=o.focus_x*100;$('focus-y').value=o.focus_y*100;
+  $('focus-x').value=o.focus_x*100;$('focus-y').value=o.focus_y*100;$('fit-scale').value=Math.round((o.fit_scale??1)*100);
   $('speaker-points').value=(o.speaker_shots||[]).map(s=>`${s.at}, ${Math.round(s.x*10000)/100}`).join('\n');
   $('speaker-hold').value=o.speaker_hold??2;$('speaker-smooth').value=o.speaker_smooth??.35;
   for(const prefix of ['facecam','gameplay'])for(const key of ['x','y','width','height'])$(prefix+'-'+key).value=o[prefix][key]*100;
   if(o.layout==='original')$('captions').checked=false;
   framingChanged();
 };
-for(const id of ['layout','focus-x','focus-y','speaker-points','speaker-hold','speaker-smooth',...['facecam','gameplay'].flatMap(p=>['x','y','width','height'].map(k=>p+'-'+k))])$(id).addEventListener('input',framingChanged);
+for(const id of ['layout','focus-x','focus-y','fit-scale','speaker-points','speaker-hold','speaker-smooth',...['facecam','gameplay'].flatMap(p=>['x','y','width','height'].map(k=>p+'-'+k))])$(id).addEventListener('input',framingChanged);
 $('camera-x').oninput=()=>{$('camera-x-value').value=$('camera-x').value+'%'};
 $('add-camera-point').onclick=()=>{try{
   const points=cameraPoints(),at=Math.round($('video').currentTime*100)/100;
