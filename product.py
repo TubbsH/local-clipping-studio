@@ -1,4 +1,4 @@
 NAME = 'Local Clipping Studio'
-VERSION = '0.6.0'
+VERSION = '0.6.1'
 CHANNEL = 'Free release'
 DEVELOPER = 'Tubl'

@@ -26,7 +26,28 @@ def data_directory():
     return Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'LocalClipStudio' / 'data'
 
 
+def unblock_bundle(root):
+    """Remove the "downloaded from the internet" mark from bundled libraries.
+
+    Unzipping a downloaded release with Explorer tags every file with a
+    Zone.Identifier stream; .NET then refuses to load Python.Runtime.dll and
+    the window cannot open. Only this app's own .dll/.exe files are touched.
+    """
+    cleared = 0
+    for folder, _, names in os.walk(root):
+        for name in names:
+            if name.lower().endswith(('.dll', '.exe')):
+                try:
+                    os.remove(os.path.join(folder, name) + ':Zone.Identifier')
+                    cleared += 1
+                except OSError:
+                    pass  # Not tagged, or the volume has no alternate streams.
+    return cleared
+
+
 def launch(self_test=False):
+    if getattr(sys, 'frozen', False) and sys.platform == 'win32':
+        unblock_bundle(Path(sys.executable).parent)
     data = data_directory()
     data.mkdir(parents=True, exist_ok=True)
     os.environ['LOCAL_CLIP_DATA'] = str(data)
@@ -77,6 +98,7 @@ def launch(self_test=False):
             raise RuntimeError('Local server startup timed out. See desktop.log.')
         if self_test:
             import webview
+            import webview.platforms.winforms  # Loads .NET + Python.Runtime.dll like a real launch.
             from faster_whisper import WhisperModel
             from caption_design import CaptionTheme, text_width
             from yt_dlp import YoutubeDL
