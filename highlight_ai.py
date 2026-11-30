@@ -22,7 +22,7 @@ class Review(BaseModel):
     visual_evidence: str = Field(max_length=500)
 
 
-def check_model(model):
+def check_model(model, vision=True):
     if ':cloud' in model.lower() or model.lower().endswith('-cloud'):
         raise ValueError('Choose a downloaded local model, not a cloud model.')
     try:
@@ -32,11 +32,11 @@ def check_model(model):
             info = response.json()
         if info.get('remote_host') or info.get('remote_model'):
             raise ValueError('Cloud-backed models are disabled. Choose a downloaded local model.')
-        if 'vision' not in info.get('capabilities', []):
+        if vision and 'vision' not in info.get('capabilities', []):
             raise ValueError('This model cannot inspect gameplay frames. Use a local vision model such as gemma3:4b.')
         return info
     except httpx.HTTPError as exc:
-        raise ValueError('Local AI is not ready. Start Ollama and run: ollama pull gemma3:4b. No video was uploaded.') from exc
+        raise ValueError(f'Local AI is not ready. Install Ollama (ollama.com), then run: ollama pull {model}. No video was uploaded.') from exc
 
 
 def frames(source, start, end, ffmpeg):

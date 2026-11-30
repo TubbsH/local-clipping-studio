@@ -19,7 +19,7 @@ Projects are saved in `%LOCALAPPDATA%\LocalClipStudio\data`, outside this folder
 
 ## Optional extras
 
-- **Local AI review** (conversation/gameplay scoring) needs [Ollama](https://ollama.com) installed separately, plus `ollama pull gemma3:4b`.
+- **Smart AI clip finding** (the default in Find clips) needs [Ollama](https://ollama.com) installed separately, plus `ollama pull gemma3:12b` (about 8 GB; a GPU with 10 GB+ memory is recommended, smaller models like `gemma3:4b` also work). Without Ollama, choose **Quick activity scan**.
 - **Auto-publishing** to TikTok/Instagram needs your own platform developer access; see **Publishing & setup** in the app.
 
 AI scores and suggestions are rough estimates and can be wrong. They don't predict how a clip will perform.

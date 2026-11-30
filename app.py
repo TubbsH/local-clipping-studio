@@ -29,6 +29,7 @@ from clip_scan import scan_video, duration_of, missing_ranges
 from publishing import Publishing, PublishPlan, router as publishing_router
 from media_prepare import prepare_video
 from highlight_ai import check_model, review_clip
+from clip_finder import find_clips
 from virality import score_clip as repository_score
 from local_security import LocalOnlyMiddleware
 from studio import router as studio_router
@@ -52,7 +53,7 @@ thumbnail_slots = threading.Semaphore(2)
 def load_speech_model(name, progress):
     from faster_whisper import WhisperModel
     from huggingface_hub.errors import LocalEntryNotFoundError
-    kwargs = dict(device='cpu', compute_type='int8', cpu_threads=min(4, os.cpu_count() or 2),
+    kwargs = dict(device='cpu', compute_type='int8', cpu_threads=max(2, min(8, (os.cpu_count() or 4) - 2)),
                   num_workers=1, download_root=str(DATA / 'models'))
     progress('Loading cached speech model…')
     local = DATA / 'models-local' / name
@@ -342,7 +343,32 @@ def task(pid, operation, options):
                 jobs[pid]['message'] = message
                 if percent is not None:
                     jobs[pid]['progress'] = max(jobs[pid].get('progress', 0), min(99, round(percent)))
-        if operation == 'analyze':
+        if operation == 'analyze' and options.discovery == 'smart_ai':
+            progress('Checking local AI model…', 0)
+            check_model(options.ai_model, vision=False)
+            duration = p.get('duration') or duration_of(folder/'source.mp4', ffmpeg())
+            # 1) Transcribe the whole video once (already-transcribed ranges are reused).
+            def transcript_progress(message):
+                match = re.search(r'(\d+)%', message)
+                if match:
+                    progress(f'Transcribing the video so the AI can read it… {match.group(1)}%', int(match.group(1)) * .45)
+                elif message.startswith(('Extracting', 'Transcribing only')):
+                    progress('Transcribing the video so the AI can read it…')
+                else:
+                    progress(message)
+            transcribe_range(folder, p, 0, duration, options.model, transcript_progress)
+            # 2) The local model reads the transcript and picks moments.
+            words = [{**w, 'text': p.get('word_edits', {}).get(w['id'], w['text'])} for w in p.get('words', [])]
+            clips = find_clips(words, p.get('segments', []), duration, options.minimum, options.maximum,
+                               options.ai_model, options.content_type,
+                               lambda message, share: progress(message, 45 + 50 * share))
+            kept = [c for c in p.get('clips', []) if c['id'] in p.get('clip_edits', {})]
+            for c in clips:
+                c['id'] = uuid.uuid4().hex
+            progress('Saving discovered clips…', 97)
+            p.update(clips=kept+clips, duration=duration, discovery=options.discovery)
+            save(folder, p)
+        elif operation == 'analyze':
             if options.discovery == 'local_ai':
                 progress('Checking local vision model…')
                 check_model(options.ai_model)
@@ -452,6 +478,8 @@ def task(pid, operation, options):
                 publisher.enqueue(pid,f'{name}.mp4',options.publication)
         with lock:
             message = 'Clips ready. Preview a moment, then transcribe only the clip you want.' if operation == 'analyze' else 'Clip captions ready' if operation == 'transcribe' else 'Captioned clip preview ready' if operation == 'preview' else 'Export ready'
+            if operation=='analyze' and options.discovery=='smart_ai':
+                message=f'{len(clips)} AI-picked clips ready, best first. Captions are already transcribed. Open “Why this pick?” on a clip for the reasoning.'
             if operation=='analyze' and options.discovery=='local_ai':
                 message='Repository benchmark and local AI review ready. Scores are synthetic benchmark estimates, not viral probabilities.'
             if operation=='analyze' and options.discovery=='repo_virality':
@@ -518,9 +546,9 @@ class Analyze(BaseModel):
     model: str = Field(default='base', pattern='^(tiny|base|small|medium)$')
     minimum: int = Field(default=20, ge=5, le=180)
     maximum: int = Field(default=60, ge=5, le=180)
-    discovery: Literal['audio_activity', 'local_ai', 'repo_virality'] = 'audio_activity'
+    discovery: Literal['smart_ai', 'audio_activity', 'local_ai', 'repo_virality'] = 'audio_activity'
     content_type: Literal['conversation', 'gameplay', 'mixed'] = 'mixed'
-    ai_model: str = Field(default='gemma3:4b', min_length=1, max_length=100, pattern=r'^[a-zA-Z0-9_.:/-]+$')
+    ai_model: str = Field(default='gemma3:12b', min_length=1, max_length=100, pattern=r'^[a-zA-Z0-9_.:/-]+$')
 
 
 class LinkImport(BaseModel):
@@ -1054,13 +1082,14 @@ def analyze(pid: str, options: Analyze):
 
 
 class LocalAIModel(BaseModel):
-    model: str = Field(default='gemma3:4b', min_length=1, max_length=100, pattern=r'^[a-zA-Z0-9_.:/-]+$')
+    model: str = Field(default='gemma3:12b', min_length=1, max_length=100, pattern=r'^[a-zA-Z0-9_.:/-]+$')
+    vision: bool = True
 
 
 @app.post('/api/local-ai/check')
 def local_ai_check(options: LocalAIModel):
     try:
-        check_model(options.model)
+        check_model(options.model, vision=options.vision)
     except ValueError as exc:
         raise HTTPException(409, str(exc)) from exc
     return {'ready': True, 'message': f'{options.model} is ready locally. No cloud AI or paid API tokens.'}

@@ -15,7 +15,8 @@ Requires Windows 10/11 (64-bit) and Microsoft Edge WebView2 (already installed o
 ## Features
 
 - **Import** MP4, MOV, MKV, WebM, AVI or M4V files, or paste a YouTube / Twitch link (videos, Shorts, VODs, clips).
-- **Find clips** with a quick audio-activity scan, a virality benchmark score, or an optional local AI review of conversation and gameplay (via [Ollama](https://ollama.com)).
+- **Smart AI clip finding**: the whole video is transcribed locally, then a local AI model ([Ollama](https://ollama.com), `gemma3:12b` by default) reads the transcript and picks self-contained moments with a strong hook and payoff, cut at sentence boundaries, titled and ranked with its reasoning. A 17-minute video takes about a minute on an RTX 4070.
+- Other discovery modes: a quick no-AI audio-activity scan, a virality benchmark score, and a frame-based local AI review.
 - **Local transcription** with [faster-whisper](https://github.com/SYSTRAN/faster-whisper). Only the clips you choose are transcribed.
 - **Word-level captions**: click any word to fix it, choose phrase or karaoke style, and customize font, size, colors, outline, shadow and background.
 - **Framing layouts**: fill, blurred fit, facecam + gameplay stack, **automatic webcam detection**, and **podcast speaker-follow** that pans to whoever is talking.
