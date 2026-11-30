@@ -1,6 +1,28 @@
 """Prepare newly uploaded video for the embedded browser without changing originals."""
 import subprocess
-from media_runtime import video_encoder_args
+import threading
+from media_runtime import hardware_h264, import_encoder_args, video_encoder_args
+
+
+def run_with_progress(command, duration, progress, label):
+    """Run FFmpeg, reporting "<label> NN%" from its -progress output. Returns (code, stderr)."""
+    command = [command[0], '-nostats', '-progress', 'pipe:1', *command[1:]]
+    process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                               creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+    errors = []
+    drain = threading.Thread(target=lambda: errors.append(process.stderr.read()), daemon=True)
+    drain.start()
+    shown = -1
+    for line in process.stdout:
+        key, _, value = line.strip().partition('=')
+        if key == 'out_time_us' and duration and value.isdigit():
+            percent = min(99, int(int(value) / 1e6 / duration * 100))
+            if percent != shown:
+                shown = percent
+                progress(f'{label} {percent}%')
+    code = process.wait()
+    drain.join(timeout=5)
+    return code, ''.join(errors)
 
 
 def prepare_video(source, target, ffmpeg, progress):
@@ -21,16 +43,25 @@ def prepare_video(source, target, ffmpeg, progress):
         raise
     except Exception as exc:
         raise ValueError('This video could not be read. Try a different file or export it as MP4') from exc
-    progress('Preparing playable MP4…' if copy_video else 'Converting video for the player. Large files can take a while…')
+    label = 'Preparing playable MP4…' if copy_video else 'Converting video for the player…'
+    progress(label)
     temporary = target.with_name('preparing.mp4')
-    command = [ffmpeg, '-v', 'error', '-y', '-i', str(source), '-map', '0:v:0', '-map', '0:a:0?']
-    command += ['-c:v', 'copy'] if copy_video else video_encoder_args(ffmpeg, preset='fast')+['-threads', '4']
-    command += ['-c:a', 'copy'] if copy_audio else ['-c:a', 'aac']
-    command += ['-movflags', '+faststart', str(temporary)]
+    def build(video_args):
+        command = [ffmpeg, '-v', 'error', '-y', '-i', str(source), '-map', '0:v:0', '-map', '0:a:0?']
+        command += video_args
+        command += ['-c:a', 'copy'] if copy_audio else ['-c:a', 'aac']
+        return command + ['-movflags', '+faststart', str(temporary)]
     try:
-        result = subprocess.run(command, capture_output=True, text=True,
-                                creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
-        if result.returncode or not temporary.is_file():
+        if copy_video:
+            code, _ = run_with_progress(build(['-c:v', 'copy']), duration, progress, label)
+        else:
+            gpu = hardware_h264(ffmpeg)
+            code, _ = run_with_progress(build(import_encoder_args(ffmpeg)), duration, progress,
+                                        label.replace('…', ' (GPU)…') if gpu else label)
+            if code and gpu:  # A driver hiccup shouldn't fail the import: retry on the CPU.
+                temporary.unlink(missing_ok=True)
+                code, _ = run_with_progress(build(video_encoder_args(ffmpeg, preset='veryfast')), duration, progress, label)
+        if code or not temporary.is_file():
             raise ValueError('Could not prepare this video. Your uploaded file is retained; you can retry the import')
         temporary.replace(target)
     finally:

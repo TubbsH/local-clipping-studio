@@ -41,6 +41,24 @@ class ReleaseMediaTests(unittest.TestCase):
                     self.assertIn(name,result);self.assertIn(pixel_format,result)
                     self.assertNotIn('-crf',result);self.assertNotIn('libx264',result)
 
+    def test_import_uses_first_working_gpu_encoder(self):
+        media_runtime.hardware_h264.cache_clear()
+        probes=[]
+        def run(command,**_):
+            probes.append(command[command.index('-c:v')+1])
+            return type('R',(),{'returncode':0 if 'h264_qsv' in command else 1})()
+        with patch.object(media_runtime,'encoders',return_value={'h264_nvenc','h264_qsv','libx264'}),patch.object(media_runtime.subprocess,'run',side_effect=run):
+            self.assertIn('h264_qsv',media_runtime.import_encoder_args('ffmpeg-gpu-test'))
+        self.assertEqual(probes,['h264_nvenc','h264_qsv'])  # nvenc listed but unusable on this PC
+        media_runtime.hardware_h264.cache_clear()
+
+    def test_import_falls_back_to_fast_cpu_encoder(self):
+        media_runtime.hardware_h264.cache_clear()
+        with patch.object(media_runtime,'closed_profile',return_value=False),patch.object(media_runtime,'encoders',return_value={'libx264'}):
+            result=media_runtime.import_encoder_args('ffmpeg-cpu-test')
+        self.assertIn('libx264',result);self.assertIn('veryfast',result)
+        media_runtime.hardware_h264.cache_clear()
+
     def test_media_manifest_accepts_powershell_utf8_bom(self):
         with tempfile.TemporaryDirectory() as temp,patch.object(media_runtime,'ROOT',Path(temp)):
             media=Path(temp)/'media';media.mkdir()

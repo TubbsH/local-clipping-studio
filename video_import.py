@@ -1,10 +1,11 @@
 """YouTube/Twitch imports using yt-dlp; imported media is normalized locally."""
 import re
 import shutil
-import subprocess
 import sys
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
+
+from media_prepare import prepare_video
 
 
 def canonical_video_url(value):
@@ -54,7 +55,10 @@ def download_video(url, folder, quality, progress, ffmpeg_path):
     if getattr(sys,'frozen',False):
         bundled=Path(sys._MEIPASS)/'runtime/node.exe'
         if bundled.is_file(): node=str(bundled)
+    # Prefer H.264 + AAC at the chosen resolution: those only need repackaging into MP4
+    # (seconds), while AV1/VP9 must be fully re-encoded (minutes). Falls back to any codec.
     options=dict(format=f'bv*[height<={quality}]+ba/b[height<={quality}]/b',
+                 format_sort=[f'res:{quality}','fps','vcodec:h264','acodec:aac'],
                  outtmpl=str(folder/'download.%(ext)s'),noplaylist=True,
                  merge_output_format='mkv',ffmpeg_location=ffmpeg_path,
                  progress_hooks=[hook],match_filter=reject_live,
@@ -71,15 +75,11 @@ def download_video(url, folder, quality, progress, ffmpeg_path):
         candidates=[folder/f'download.{ext}' for ext in ('mkv','mp4','webm','mov','flv','ts')]
         source=next((p for p in candidates if p.is_file()),None)
         if not source: raise ValueError('The video download did not produce a media file')
-    progress('Converting to a browser-compatible MP4…')
-    result=subprocess.run([ffmpeg_path,'-y','-i',str(source),'-map','0:v:0','-map','0:a:0?',
-                           '-vf',f'scale=-2:trunc(min(ih\\,{quality})/2)*2','-c:v','libx264','-preset','fast',
-                           '-crf','21','-pix_fmt','yuv420p','-c:a','aac','-movflags','+faststart',
-                           str(folder/'importing.mp4')],creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0),capture_output=True,text=True)
-    if result.returncode:
-        raise ValueError('Video downloaded, but conversion failed. '+result.stderr[-500:])
-    (folder/'importing.mp4').replace(folder/'source.mp4')
+    try:
+        prepared=prepare_video(source,folder/'source.mp4',ffmpeg_path,progress)
+    except ValueError as exc:
+        raise ValueError('Video downloaded, but conversion failed. Retry the import.') from exc
     # Remove only the media file created by this downloader after conversion succeeded.
     source.unlink()
-    return {'name':info.get('title') or 'Imported video','duration':info.get('duration'),
+    return {'name':info.get('title') or 'Imported video','duration':prepared.get('duration') or info.get('duration'),
             'uploader':info.get('uploader'),'platform':info.get('extractor_key')}

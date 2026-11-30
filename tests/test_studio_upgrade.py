@@ -36,9 +36,12 @@ class StudioUpgradeTests(unittest.TestCase):
     def test_compatible_video_is_remuxed_and_original_is_not_modified(self):
         original=self.folder/'uploaded-source.mkv';target=self.folder/'source.mp4';self.fixture(original)
         before=original.read_bytes()
-        with patch('media_prepare.subprocess.run',wraps=subprocess.run) as run:
-            metadata=prepare_video(original,target,app.ffmpeg(),lambda _:None)
+        messages=[]
+        with patch('media_prepare.subprocess.Popen',wraps=subprocess.Popen) as run:
+            metadata=prepare_video(original,target,app.ffmpeg(),messages.append)
         command=run.call_args.args[0]
+        self.assertEqual(messages[0],'Preparing playable MP4…')
+        self.assertIn('-progress',command)
         self.assertEqual(command[command.index('-c:v')+1],'copy')
         self.assertEqual(before,original.read_bytes())
         self.assertAlmostEqual(metadata['duration'],1,delta=.1)
